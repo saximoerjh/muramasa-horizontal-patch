@@ -1,0 +1,21 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.suo
+*.user
+
+# Temp / Build artifacts
+*.tmp
+*.pdb
+*.log
+obj/
+bin/
+
+# Never commit copyrighted game archives or saves
+*.npa
+*.npf
+backup_vertical/
+patch_horizontal/

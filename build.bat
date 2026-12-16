@@ -1,0 +1,25 @@
+@echo off
+chcp 65001 > nul
+setlocal
+
+set CSC=%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\csc.exe
+if not exist "%CSC%" set CSC=%SystemRoot%\Microsoft.NET\Framework\v4.0.30319\csc.exe
+if not exist "%CSC%" (
+    echo [Error] .NET Framework 4.x csc.exe not found.
+    exit /b 1
+)
+
+if not exist "release" mkdir "release"
+
+"%CSC%" /nologo /utf8output /codepage:65001 /target:winexe /optimize+ ^
+    /out:"release\MuramasaHorizontalPatch.exe" ^
+    /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.IO.Compression.dll ^
+    "src\MuramasaHorizontalPatch.cs"
+
+if errorlevel 1 (
+    echo [Error] Compilation failed!
+    exit /b 1
+)
+
+echo [OK] Built release\MuramasaHorizontalPatch.exe successfully!
+endlocal
