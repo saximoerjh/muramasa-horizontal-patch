@@ -1,0 +1,96 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag name (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build MuramasaHorizontalPatch.exe
+        shell: cmd
+        run: build.bat
+
+      - name: Generate SHA256 checksum and release notes
+        shell: pwsh
+        run: |
+          $exePath = "release\MuramasaHorizontalPatch.exe"
+          if (-not (Test-Path $exePath)) {
+            throw "Build artifact not found: $exePath"
+          }
+          $hash = (Get-FileHash -Path $exePath -Algorithm SHA256).Hash.ToLower()
+          $size = (Get-Item $exePath).Length
+          $checksumLine = "$hash  MuramasaHorizontalPatch.exe"
+          [System.IO.File]::WriteAllText(
+            (Join-Path $PWD "release\SHA256SUMS.txt"),
+            "$checksumLine`n",
+            [System.Text.UTF8Encoding]::new($false)
+          )
+
+          $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "${{ inputs.tag }}" }
+          "RELEASE_TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+          $notes = @"
+          ## 《装甲恶鬼村正》底部横排文字栏补丁 $tag
+
+          ### 适用版本
+          - 《装甲恶鬼村正》**翼之梦汉化版**（``Muramasa_chs.exe``，``1.30_OtomeDream``）
+          - 当前仅在**步兵版**上进行了实机验证；由于本补丁不改动反和谐封包（``cg-patch.npa``），**理论上骑兵版同样适用**。
+
+          ### 主要特性
+          - **底部横排文字栏**：从玩家本地 ``cg.npa`` 无损提取底图并生成 ``800×134`` 底部对话框，不分发任何游戏版权文件。
+          - **左侧角色表情与铭牌**：统一移至文字栏左侧，旁白自动占满整行宽度，兼容振假名与滤镜特效。
+          - **旧存档无缝转换**：等长原位替换内嵌脚本，无需重开新档、不丢进度。
+          - **安全可逆**：自动备份原版文件与存档至 ``backup_vertical/``，支持随时一键还原原版竖排。
+
+          ### 使用方法
+          1. 下载下方附件中的 ``MuramasaHorizontalPatch.exe``（单文件绿色版，无需安装额外运行库）。
+          2. 先关闭正在运行的游戏，双击运行补丁程序，选择游戏根目录（含 ``nss.npa`` / ``cg.npa`` / ``cg2.npa``）。
+          3. 点击「应用 / 切换为 底部横排文字栏」即可完成安装。
+
+          ### 校验信息
+          - 文件大小：$size 字节
+          - SHA256：``$hash``
+          "@
+          [System.IO.File]::WriteAllText(
+            (Join-Path $PWD "release_notes.md"),
+            $notes,
+            [System.Text.UTF8Encoding]::new($false)
+          )
+
+      - name: Create or update GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = $env:RELEASE_TAG
+          $title = "装甲恶鬼村正 底部横排文字栏补丁 $tag"
+          $prevPref = $ErrorActionPreference
+          $ErrorActionPreference = 'Continue'
+          & gh release view $tag 2>&1 | Out-Null
+          $exists = ($LASTEXITCODE -eq 0)
+          $ErrorActionPreference = $prevPref
+
+          if ($exists) {
+            & gh release edit $tag --title $title --notes-file release_notes.md
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            & gh release upload $tag "release/MuramasaHorizontalPatch.exe" "release/SHA256SUMS.txt" --clobber
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } else {
+            & gh release create $tag "release/MuramasaHorizontalPatch.exe" "release/SHA256SUMS.txt" --title $title --notes-file release_notes.md
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
