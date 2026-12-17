@@ -1184,7 +1184,7 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
         private TextBox _txtGameDir;
         private Label _lblStatus;
         private Label _lblSaves;
-        private CheckBox _chkSaves;
+        private CheckBox _chkSaves, _chkScaling;
         private Button _btnApply;
         private Button _btnRestore;
         private Button _btnLaunch;
@@ -1212,7 +1212,7 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
             AutoScaleMode = AutoScaleMode.None;
             Font = new Font("Microsoft YaHei UI", 9.5f);
             BackColor = Color.FromArgb(248, 249, 250);
-            ClientSize = new Size(S(520), S(455));
+            ClientSize = new Size(S(520), S(531));
 
             var lblTitle = new Label {
                 Text = "装甲恶鬼村正 · 底部横排文字栏补丁",
@@ -1279,6 +1279,19 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
                 Bounds = new Rectangle(S(26), S(180), S(468), S(24))
             };
 
+            _chkScaling = new CheckBox {
+                Text = "启用 16:9 窗口缩放（可拖动边框、最大化，含闪烁修复）",
+                Checked = true,
+                Font = new Font("Microsoft YaHei UI", 9f),
+                Bounds = new Rectangle(S(26), S(206), S(468), S(24))
+            };
+            var scalingHint = new Label {
+                Text = "若出现黑屏、闪烁或鼠标偏移，请取消勾选后重新应用。\n还原竖排也会停用本插件。其他来源的 ddraw.dll 将保留。",
+                Font = new Font("Microsoft YaHei UI", 8.5f),
+                ForeColor = Color.FromArgb(133, 77, 14),
+                Bounds = new Rectangle(S(44), S(232), S(452), S(50))
+            };
+
             _btnApply = new Button {
                 Text = "应用 / 切换为 底部横排文字栏（含左侧角色表情）",
                 BackColor = Color.FromArgb(37, 99, 235),
@@ -1286,7 +1299,7 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
                 FlatStyle = FlatStyle.Flat,
                 Font = new Font("Microsoft YaHei UI", 9.5f, FontStyle.Bold),
                 Cursor = Cursors.Hand,
-                Bounds = new Rectangle(S(24), S(212), S(472), S(40))
+                Bounds = new Rectangle(S(24), S(288), S(472), S(40))
             };
             _btnApply.FlatAppearance.BorderSize = 0;
             _btnApply.Click += (s, e) => RunPatch(true);
@@ -1298,7 +1311,7 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
                 FlatStyle = FlatStyle.Flat,
                 Font = new Font("Microsoft YaHei UI", 9.5f),
                 Cursor = Cursors.Hand,
-                Bounds = new Rectangle(S(24), S(258), S(230), S(36))
+                Bounds = new Rectangle(S(24), S(334), S(230), S(36))
             };
             _btnRestore.FlatAppearance.BorderColor = Color.FromArgb(209, 213, 219);
             _btnRestore.Click += (s, e) => RunPatch(false);
@@ -1310,7 +1323,7 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
                 FlatStyle = FlatStyle.Flat,
                 Font = new Font("Microsoft YaHei UI", 9.5f, FontStyle.Bold),
                 Cursor = Cursors.Hand,
-                Bounds = new Rectangle(S(266), S(258), S(230), S(36))
+                Bounds = new Rectangle(S(266), S(334), S(230), S(36))
             };
             _btnLaunch.FlatAppearance.BorderSize = 0;
             _btnLaunch.Click += (s, e) => LaunchGame();
@@ -1322,7 +1335,7 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
                 BackColor = Color.FromArgb(241, 245, 249),
                 ForeColor = Color.FromArgb(51, 65, 85),
                 Font = new Font("Consolas", 8.5f),
-                Bounds = new Rectangle(S(24), S(304), S(472), S(132))
+                Bounds = new Rectangle(S(24), S(380), S(472), S(132))
             };
 
             Controls.Add(lblTitle);
@@ -1331,6 +1344,8 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
             Controls.Add(btnBrowse);
             Controls.Add(panelStatus);
             Controls.Add(_chkSaves);
+            Controls.Add(_chkScaling);
+            Controls.Add(scalingHint);
             Controls.Add(_btnApply);
             Controls.Add(_btnRestore);
             Controls.Add(_btnLaunch);
@@ -1446,6 +1461,8 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
                 return;
             }
 
+            bool scaling = toHorizontal && _chkScaling.Checked;
+            _btnLaunch.Enabled = _chkScaling.Enabled = false;
             _btnApply.Enabled = false;
             _btnRestore.Enabled = false;
             _txtLog.Clear();
@@ -1455,19 +1472,18 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
                 if (toHorizontal)
                 {
                     PatchEngine.ApplyPatch(dir, _chkSaves.Checked, null, AppendLog);
-                    AppendLog("全部完成！");
-                    RefreshStatus();
-                    MessageBox.Show("底部横排文字栏补丁安装成功！\n原始文件已备份在游戏目录的 backup_vertical 文件夹中。",
-                        "完成", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 else
                 {
                     PatchEngine.RestoreVertical(dir, _chkSaves.Checked, null, AppendLog);
-                    AppendLog("已还原为原版竖排！");
-                    RefreshStatus();
-                    MessageBox.Show("已成功还原为原版竖排文字栏！",
-                        "完成", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
+                string result;
+                int code = WindowScaling.Configure(dir, scaling, out result);
+                AppendLog(result);
+                RefreshStatus();
+                string layout = toHorizontal ? "已应用底部横排，原始封包备份在 backup_vertical。" : "已还原原版竖排。";
+                MessageBox.Show(layout + "\n" + result, "操作结果", MessageBoxButtons.OK,
+                    code == 0 ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
             }
             catch (Exception ex)
             {
@@ -1478,6 +1494,7 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
             finally
             {
                 UseWaitCursor = false;
+                _btnLaunch.Enabled = _chkScaling.Enabled = true;
                 _btnApply.Enabled = true;
                 _btnRestore.Enabled = true;
             }
@@ -1517,16 +1534,17 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
         static int Main(string[] args)
         {
             // CLI mode for automation/testing:
-            //   --apply <gameDir> [--no-saves] [--save-root <dir>]
+            //   --apply <gameDir> [--no-scaling] [--no-saves] [--save-root <dir>]
             //   --restore <gameDir> [--no-saves] [--save-root <dir>]
             if (args.Length >= 2 && (args[0] == "--apply" || args[0] == "--restore"))
             {
                 string gameDir = args[1];
-                bool convSaves = true;
+                bool convSaves = true, scaling = args[0] == "--apply";
                 string saveRoot = null;
                 for (int i = 2; i < args.Length; i++)
                 {
-                    if (args[i] == "--no-saves") convSaves = false;
+                    if (args[i] == "--no-scaling") scaling = false;
+                    else if (args[i] == "--no-saves") convSaves = false;
                     else if (args[i] == "--save-root" && i + 1 < args.Length) saveRoot = args[++i];
                 }
                 try
@@ -1535,7 +1553,10 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
                         PatchEngine.ApplyPatch(gameDir, convSaves, saveRoot, m => Console.WriteLine(m));
                     else
                         PatchEngine.RestoreVertical(gameDir, convSaves, saveRoot, m => Console.WriteLine(m));
-                    return 0;
+                    string result;
+                    int code = WindowScaling.Configure(gameDir, scaling, out result);
+                    Console.WriteLine(result);
+                    return code;
                 }
                 catch (Exception ex)
                 {

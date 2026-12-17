@@ -12,9 +12,10 @@ if not exist "%CSC%" (
 if not exist "release" mkdir "release"
 
 "%CSC%" /nologo /utf8output /codepage:65001 /target:winexe /optimize+ ^
+    /resource:"src\scaling\ddraw.dll",WindowScaling.dll ^
     /out:"release\MuramasaHorizontalPatch.exe" ^
     /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.IO.Compression.dll ^
-    "src\MuramasaHorizontalPatch.cs"
+    "src\WindowScaling.cs" "src\MuramasaHorizontalPatch.cs"
 
 if errorlevel 1 (
     echo [Error] Compilation failed!

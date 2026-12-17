@@ -23,7 +23,7 @@
   - 首次打补丁自动将原始 `nss.npa`、`cg2.npa` 及原始存档备份到游戏目录的 `backup_vertical/`（永不覆盖原始备份）。
   - 自动检测 `Muramasa_chs.exe` / `Muramasa.exe` 是否正在运行，防止游戏运行时覆盖封包导致异常。
   - 不修改 1.3GB 的 `cg.npa` 本体，也不改动步兵/骑兵补丁 `cg-patch.npa`，与原有反和谐切换完全兼容。
-- **零依赖独立 EXE**：基于 Windows 内置 `.NET Framework 4.x` 编译，体积极小（约 64 KB），无需安装 Python 或任何运行库；支持高 DPI 清晰显示。
+- **零依赖独立 EXE**：基于 Windows 内置 `.NET Framework 4.x` 编译，内嵌窗口缩放插件，无需安装 Python 或任何运行库；支持高 DPI 清晰显示。
 
 ---
 
@@ -36,9 +36,12 @@ muramasa-horizontal-patch/
 ├── .gitignore                         # Git 忽略规则
 ├── build.bat                          # 一键源码编译脚本（调用系统自带 csc.exe）
 ├── assets/
+│   ├── patch-tool.png                 # 补丁工具选项与操作按钮
 │   └── preview.jpg                    # 实机效果预览图
 ├── src/
-│   └── MuramasaHorizontalPatch.cs     # 完整补丁与图形界面源码
+│   ├── MuramasaHorizontalPatch.cs     # 横排补丁与图形界面
+│   ├── WindowScaling.cs               # 缩放插件安装与停用
+│   └── scaling/                       # ddraw.dll 与生成脚本 build_ddraw.py
 └── release/
     └── MuramasaHorizontalPatch.exe    # 预编译好的独立可执行程序
 ```
@@ -52,28 +55,52 @@ muramasa-horizontal-patch/
 1. **先关闭正在运行的游戏窗口**（确保 `Muramasa_chs.exe` / `Muramasa.exe` 未运行）。
 2. 双击运行 `release/MuramasaHorizontalPatch.exe`（也可以将它直接复制到游戏根目录后双击，程序会自动识别当前目录）。
 3. 如果程序未自动识别路径，点击右上角 **「浏览...」** 选择《装甲恶鬼村正》游戏根目录（即包含 `nss.npa`、`cg.npa`、`cg2.npa` 的文件夹）。
-4. 确认勾选 **「同时转换已有存档（让旧存档立即生效，自动备份原存档）」**（默认已勾选）。
-5. 点击 **「应用 / 切换为 底部横排文字栏（含左侧角色表情）」**，等待几秒提示「安装成功」即可。
-6. 点击界面上的 **「启动游戏」**（或直接打开 `Muramasa_chs.exe`），新游戏与已有旧存档均会立即以底部横排 + 左侧角色表情显示。
+4. 对照下图选择要启用的功能。每次打开工具时，两项都会默认勾选。勾选状态只表示本次操作的选择，不能用来判断插件是否已安装。
 
-> **还原原版竖排**：关闭游戏后重新打开 `MuramasaHorizontalPatch.exe`，点击 **「还原为 原版竖排文字栏」** 即可一键恢复原始 `nss.npa`、`cg2.npa` 以及所有存档。
+![补丁工具实拍局部：默认勾选转换存档和 16:9 窗口缩放，下方为应用、还原和启动按钮](assets/patch-tool.png)
 
----
+| 图中选项 | 保持勾选 | 取消勾选 |
+| --- | --- | --- |
+| 同时转换已有存档 | 备份并转换检测到的旧存档，让旧进度也使用横排 | 本次不处理存档，读旧档时可能仍显示竖排 |
+| 启用 16:9 窗口缩放 | 在兼容版本上安装缩放插件，可拖动边框、最大化，并包含局部刷新闪烁修复 | 应用横排时跳过安装，已识别的缩放插件也会停用 |
+
+点击蓝色 **「应用 / 切换为 底部横排文字栏」**，查看下方日志，分别确认文字栏和缩放的处理结果。横排成功后可点击绿色 **「启动游戏」**。请保留游戏目录里的 `backup_vertical/`，还原时需要其中的原始封包。
+
+#### 如何停用或还原
+
+先退出游戏，重新打开工具并确认游戏目录。
+
+- **保留横排，只停用缩放**　取消第二项，再点蓝色 **「应用 / 切换为 底部横排文字栏」**。只取消勾选就关闭工具不会生效。若无需再次转换存档，也取消第一项。
+- **恢复原版竖排**　点左下角灰色 **「还原为 原版竖排文字栏」**。工具会从备份恢复 `nss.npa` 和 `cg2.npa`，并停用已识别的缩放插件，无需取消第二项。要同步把已有存档中的脚本改回竖排，请保持第一项勾选。
+
+### 窗口缩放与兼容性
+
+窗口模式下，拖动边框或最大化即可等比缩放。原始画面为 1024×576，放大采用 Direct3D 9 双线性过滤，可能略显模糊。非 16:9 屏幕最大化时会留黑边。插件同步调整鼠标坐标和视频区域，并保留上一帧未更新的部分，修复局部刷新时左右交替闪烁的问题。
+
+- **版本限制**　插件启动时按固定地址调整游戏内存，不改写游戏 EXE。安装器只对已验证的翼之梦版 Muramasa_chs.exe 启用缩放（SHA-256 见 WindowScaling.cs）。其他版本仍可尝试横排，缩放会跳过。安装后若要替换游戏 EXE，请先停用插件。
+- **同名冲突**　其他画质、兼容性工具也可能使用游戏目录下的 ddraw.dll。工具保留无法识别的文件，不会叠加安装。已识别的旧版升级时备份到 backup_vertical/。
+- **显示异常**　显卡驱动、叠加层或高 DPI 环境下可能出现黑屏、闪烁、视频错位、鼠标偏移或启动失败。请退出游戏，取消勾选缩放后重新应用横排。无需转换存档时也可取消存档选项。
+- **停用与还原**　取消勾选后应用，或点击还原竖排，都会把已识别的插件移至 backup_vertical/ddraw-*.bak，包括此前手动安装的同版和旧版。下次打开工具时选项默认勾选，表示本次安装意图。若游戏无法启动，也可关闭游戏后手动改名游戏目录下的本插件，勿改系统目录中的 DLL。
 
 ### 方式二：命令行模式（适合自动化 / 脚本调用）
 
 ```bat
 :: 应用底部横排补丁（含自动转换已有存档）
-release\MuramasaHorizontalPatch.exe --apply "D:\games\galgame\装甲恶鬼村正(带步兵)"
+release\MuramasaHorizontalPatch.exe --apply "D:\Games\Muramasa"
+
+:: 仅应用横排并停用已识别的缩放插件
+release\MuramasaHorizontalPatch.exe --apply "D:\Games\Muramasa" --no-scaling
 
 :: 仅修补游戏本体，不转换存档
-release\MuramasaHorizontalPatch.exe --apply "D:\games\galgame\装甲恶鬼村正(带步兵)" --no-saves
+release\MuramasaHorizontalPatch.exe --apply "D:\Games\Muramasa" --no-saves
 
 :: 还原原版竖排（含同步还原存档）
-release\MuramasaHorizontalPatch.exe --restore "D:\games\galgame\装甲恶鬼村正(带步兵)"
+release\MuramasaHorizontalPatch.exe --restore "D:\Games\Muramasa"
 ```
 
 ---
+
+命令行默认启用缩放。退出码 0 表示成功，1 表示主操作出错，2 表示文字栏已处理，但请求的缩放操作被跳过或失败。
 
 ### 方式三：从源码自行编译
 
@@ -84,6 +111,8 @@ git clone https://github.com/saximoerjh/muramasa-horizontal-patch.git
 cd muramasa-horizontal-patch
 build.bat
 ```
+
+普通构建直接嵌入 src/scaling/ddraw.dll。如需修改插件，使用 Python 3 和支持 i386 的 MinGW binutils，将 MINGW_BIN 指向包含 dlltool.exe、as.exe、ld.exe 和 strip.exe 的目录，执行 `python src/scaling/build_ddraw.py` 后重新运行 `build.bat`。
 
 编译完成后会在 `release\MuramasaHorizontalPatch.exe` 生成最新的独立可执行文件。
 
