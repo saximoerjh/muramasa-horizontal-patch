@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag name (e.g. v1.0.0)'
+        description: 'Release tag name (e.g. v1.1.1)'
         required: true
-        default: 'v1.0.0'
+        default: 'v1.1.1'
 
 permissions:
   contents: write
@@ -24,6 +24,10 @@ jobs:
       - name: Build MuramasaHorizontalPatch.exe
         shell: cmd
         run: build.bat
+
+      - name: Test legacy save boxes
+        shell: powershell
+        run: .\tests\LegacyBoxes.ps1
 
       - name: Generate SHA256 checksum and release notes
         shell: pwsh
@@ -52,10 +56,10 @@ jobs:
           - 当前仅在**步兵版**上进行了实机验证；由于本补丁不改动反和谐封包（``cg-patch.npa``），**理论上骑兵版同样适用**。
 
           ### 主要特性
-          - **可选窗口缩放（默认勾选）** 支持 16:9 拖动缩放、最大化和局部刷新闪烁修复。若黑屏或鼠标错位，退出游戏后取消勾选并重新应用。还原竖排也会停用已识别的插件。其他来源的同名 DLL 将保留。
+          - **可选窗口缩放（默认不勾选）** 需要拖动边框或最大化时，请手动勾选 16:9 窗口缩放。开启后部分场景逐字显示时可能闪烁。请退出游戏，取消勾选缩放并重新应用横排即可停用。还原竖排也会停用已识别的插件，保留其他来源的同名 DLL。命令行默认停用缩放，可在 --apply 时加 --scaling 开启。
           - **底部横排文字栏**：从玩家本地 ``cg.npa`` 无损提取底图并生成 ``800×134`` 底部对话框，不分发任何游戏版权文件。
           - **左侧角色表情与铭牌**：统一移至文字栏左侧，旁白自动占满整行宽度，兼容振假名与滤镜特效。
-          - **旧存档无缝转换**：等长原位替换内嵌脚本，无需重开新档、不丢进度。
+          - **旧存档修复** 转换存档时隐藏残留的竖排文字框，备份原画面，还原时避免覆盖后续进度。
           - **安全可逆**：自动备份原版文件与存档至 ``backup_vertical/``，支持随时一键还原原版竖排。
 
           ### 使用方法

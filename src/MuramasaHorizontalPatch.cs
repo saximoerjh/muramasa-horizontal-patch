@@ -11,6 +11,8 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
+[assembly: System.Reflection.AssemblyVersion("1.1.1.0")]
+
 namespace MuramasaHorizontalPatch
 {
     static class CryptoZlib
@@ -525,10 +527,10 @@ namespace MuramasaHorizontalPatch
             text = ReplaceFunctionExact(text, "LoadBox", lbNew);
 
             string upgradeBoxes =
-                "if(!$WBI){$WBI=true;" +
                 "Fade(\"@boxCC\",0,0,null,false);Fade(\"@boxCT\",0,0,null,false);" +
                 "Fade(\"@boxRR\",0,0,null,false);Fade(\"@boxRT\",0,0,null,false);" +
                 "Fade(\"@boxLL\",0,0,null,false);Fade(\"@boxLT\",0,0,null,false);" +
+                "if(!$WBI){$WBI=true;" +
                 "Request(\"@boxH\",UnLock);Delete(\"@boxH\");" +
                 "Request(\"@boxTH\",UnLock);Delete(\"@boxTH\");" +
                 "CreateTexture(\"boxH\",20000,112,InBottom,\"cg2/sys/adv/thtextwindow_wide.png\");" +
@@ -539,6 +541,7 @@ namespace MuramasaHorizontalPatch
             text = ReplaceFunctionExact(text, "SetTextEXH",
 @"function SetTextEXH()
 {
+PrepareWideBox();
 if(!$WBI2){$WBI2=true;Request(""@box0/*"",UnLock);Delete(""@box0/*"");}
 SetFont(""黑体"",20,#FFFFFF,#222222,500,RIGHTDOWN);
 SetVertex(""$SYSTEM_present_text"",0,0);
@@ -556,12 +559,15 @@ Request(""$SYSTEM_present_text"",Hideable);
             foreach (string fn in new[] { "SetTextEXC", "SetTextEXR", "SetTextEXL", "SetTextEXhyperR" })
             {
                 text = ReplaceFunctionExact(text, fn,
-                    "function " + fn + "()\r\n{\r\n" + upgradeBoxes + "\r\nSetTextEXH();\r\n}");
+                    "function " + fn + "()\r\n{\r\nSetTextEXH();\r\n}");
             }
+            string close = "\r\nfunction CloseWideBox()\r\n{\r\nFade(\"@boxTH\",$BoxFadeTime,0,null,false);Fade(\"@boxH\",$BoxFadeTime,0,null,true);\r\n}";
+            string prepare = "\r\nfunction PrepareWideBox()\r\n{\r\n" + upgradeBoxes + "\r\n}";
 
             text = ReplaceFunctionExact(text, "SetTextEXCColor",
 @"function SetTextEXCColor($テキストカラー設定)
 {
+PrepareWideBox();
 SetFont(""黑体"",20,$テキストカラー設定,#000000,500,RIGHTDOWN);
 SetVertex(""$SYSTEM_present_text"",0,0);
 if($FwH_text_Window==true){LoadText(""$構文名"",""$SYSTEM_present_preprocess"",""$SYSTEM_present_text"",630,150,0,28);Move(""$SYSTEM_present_text"",0,258,452,null,true);}
@@ -680,6 +686,21 @@ if($FwH_text_Window==true){DeleteComic();$FaceWindow_Change=false;Fade(""@Face_S
 else{Fade(""@boxTH"",$t2,0,null,false);Fade(""@boxH"",$t2,0,null,true);}
 }");
 
+            // Preserve Once timing, speed and exit semantics. Only change the window family.
+            foreach (string name in new[] { "TypeBeginOnceI", "TypeBeginOnceIFO", "TypeBeginOnceO", "TypeBeginOnceIO", "TypeBeginCSI" })
+            {
+                int start = text.IndexOf("function " + name + "(", StringComparison.Ordinal);
+                int end = start < 0 ? -1 : text.IndexOf("\n}", start, StringComparison.Ordinal);
+                if (start < 0 || end < 0) throw new InvalidDataException("Missing " + name);
+                string body = text.Substring(start, end + 2 - start)
+                    .Replace("@boxCC\"", "@boxH\"").Replace("@boxCT\"", "@boxTH\"")
+                    .Replace("FwC", "FwH").Replace(" = 452;", " = 884;").Replace(" = 333;", " = 884;")
+                    .Replace(" = 550;", " = 554;").Replace(" = 560;", " = 554;")
+                    .Replace("Fade(\"@boxC*\",$BoxFadeTime,0,null,true);",
+                             "CloseWideBox();");
+                text = ReplaceFunctionExact(text, name, body);
+            }
+
             var redir0 = new[] {
                 new[] { "TypeBeginCI", "TypeBeginHI" }, new[] { "TypeBeginRI", "TypeBeginHI" }, new[] { "TypeBeginLI", "TypeBeginHI" },
                 new[] { "TypeBeginCO", "TypeBeginHO" }, new[] { "TypeBeginRO", "TypeBeginHO" }, new[] { "TypeBeginLO", "TypeBeginHO" },
@@ -688,7 +709,7 @@ else{Fade(""@boxTH"",$t2,0,null,false);Fade(""@boxH"",$t2,0,null,true);}
                 new[] { "TypeBeginEXIO", "TypeBeginHIO" }
             };
             foreach (var r in redir0)
-                text = ReplaceFunctionExact(text, r[0], "function " + r[0] + "()\r\n{\r\n" + r[1] + "();\r\n}");
+                text = ReplaceFunctionExact(text, r[0], "function " + r[0] + "()\r\n{\r\n" + r[1] + "();\r\n}" + (r[0] == "TypeBeginCI" ? prepare : r[0] == "TypeBeginRI" ? close : ""));
 
             var redir1 = new[] {
                 new[] { "TypeBeginTimeCI", "TypeBeginTimeHI" }, new[] { "TypeBeginTimeRI", "TypeBeginTimeHI" }, new[] { "TypeBeginTimeLI", "TypeBeginTimeHI" },
@@ -968,7 +989,7 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
             // 5. Optionally convert all existing saves
             if (convertSaves)
             {
-                int n = ConvertAllSaves(gameDir, horizFn, horizStand, customSaveRoot, log);
+                int n = ConvertAllSaves(gameDir, horizFn, horizStand, customSaveRoot, log, true);
                 log("已同步转换 " + n + " 个存档为横排格式。");
             }
         }
@@ -1098,8 +1119,7 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
                 bw.Write(1);
                 bw.Write(comp);
             }
-            if (File.Exists(path)) File.Delete(path);
-            File.Move(tmp, path);
+            File.Replace(tmp, path, null);
         }
 
         private static int IndexOfBytes(byte[] haystack, byte[] needle, int start)
@@ -1124,7 +1144,79 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
                 File.Copy(f, Path.Combine(dst, Path.GetFileName(f)), true);
         }
 
-        public static int ConvertAllSaves(string gameDir, byte[] fnBytes, byte[] standBytes, string customSaveRoot, Action<string> log)
+        // A saved frame is independent of the embedded scripts. In mixed saves
+        // the old root textures may still be visible behind the new wide box.
+        private static bool HideLegacyBoxes(byte[] frames)
+        {
+            const int stride = 0x7800;
+            if (frames.Length < 16 || Encoding.ASCII.GetString(frames, 0, 4) != "NPSF" ||
+                BitConverter.ToInt32(frames, 8) != frames.Length ||
+                16L + stride * (long)BitConverter.ToInt32(frames, 12) != frames.Length)
+                return false;
+
+            bool wide = false;
+            var changes = new List<int>();
+            for (int p = 28; p < frames.Length; p += stride)
+            {
+                int end = Array.IndexOf(frames, (byte)0, p, 128);
+                if (end < 0) continue;
+                string cmd = Encoding.ASCII.GetString(frames, p, end - p);
+                if (cmd == "CreateTexture(\"boxH\",20000,112,InBottom,\"cg2/sys/adv/thtextwindow_wide.png\");" ||
+                    cmd == "CreateTexture(\"boxTH\",20000,112,InBottom,\"cg2/sys/adv/thtextwindow_fw_wide.png\");")
+                    wide = true;
+
+                // Only the original five-character root aliases have this layout.
+                string name = Encoding.ASCII.GetString(frames, end + 8, 5);
+                if (name != "boxCC" && name != "boxCT" && name != "boxRR" &&
+                    name != "boxRT" && name != "boxLL" && name != "boxLT") continue;
+                bool face = name[4] == 'T';
+                string expected = "CreateTexture(\"" + name + "\",20000,Center," +
+                    (face ? "0" : "40") + ",\"cg/sys/adv/TextWindow" + (face ? "_Fw" : "") + ".png\");";
+                int id = BitConverter.ToInt32(frames, p - 8);
+                if (cmd != expected || id == 0 || frames[end + 13] != 0 ||
+                    Encoding.ASCII.GetString(frames, end + 21, 6) != name + "\0" ||
+                    BitConverter.ToInt32(frames, end + 30) != id ||
+                    BitConverter.ToInt32(frames, end + 66) != 20000 ||
+                    BitConverter.ToInt32(frames, end + 122) != id ||
+                    BitConverter.ToInt32(frames, end + 134) != (face ? 0 : 40)) continue;
+                if (frames[end + 138] != 0) changes.Add(end + 138);
+            }
+            if (!wide || changes.Count == 0) return false;
+            foreach (int offset in changes) frames[offset] = 0;
+            return true;
+        }
+
+        private static void ConvertFrames(string slot, string backup, bool horizontal, Action<string> log)
+        {
+            string path = Path.Combine(slot, "frames.npf");
+            if (!File.Exists(path)) return;
+            byte key;
+            byte[] raw = DecryptNpf(path, out key);
+            if (horizontal && !HideLegacyBoxes(raw)) return;
+
+            // Match the entire repaired payload. Never roll back a newer save.
+            string digest;
+            using (var sha = SHA256.Create())
+                digest = BitConverter.ToString(sha.ComputeHash(raw)).Replace("-", "");
+            string original = Path.Combine(backup, "frames-" + digest + ".npf");
+            if (horizontal)
+            {
+                if (!File.Exists(original)) File.Copy(path, original);
+                EncryptNpf(path, key, raw);
+                log("已隐藏存档 " + Path.GetFileName(slot) + " 中残留的竖排框。");
+            }
+            else if (File.Exists(original))
+            {
+                byte oldKey;
+                byte[] check = DecryptNpf(original, out oldKey);
+                if (!HideLegacyBoxes(check) || !System.Linq.Enumerable.SequenceEqual(check, raw))
+                    throw new InvalidDataException("存档画面备份校验失败：" + original);
+                File.Copy(original, path + ".tmp", true);
+                File.Replace(path + ".tmp", path, null);
+            }
+        }
+
+        public static int ConvertAllSaves(string gameDir, byte[] fnBytes, byte[] standBytes, string customSaveRoot, Action<string> log, bool horizontal = false)
         {
             var slots = FindAllSaveSlotDirs(customSaveRoot);
             if (slots.Count == 0) return 0;
@@ -1172,6 +1264,7 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
                 if (rep > 0)
                 {
                     EncryptNpf(sp, key, sdata);
+                    ConvertFrames(slotDir, bakSlot, horizontal, log);
                     converted++;
                 }
             }
@@ -1205,7 +1298,7 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
             using (var g = CreateGraphics())
                 _scale = g.DpiX / 96f;
 
-            Text = "装甲恶鬼村正 - 底部横排文字栏补丁工具";
+            Text = "装甲恶鬼村正 - 底部横排文字栏补丁工具 v1.1.1";
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -1280,13 +1373,13 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
             };
 
             _chkScaling = new CheckBox {
-                Text = "启用 16:9 窗口缩放（可拖动边框、最大化，含闪烁修复）",
-                Checked = true,
+                Text = "启用 16:9 窗口缩放（可拖动边框、最大化，默认关闭）",
+                Checked = false,
                 Font = new Font("Microsoft YaHei UI", 9f),
                 Bounds = new Rectangle(S(26), S(206), S(468), S(24))
             };
             var scalingHint = new Label {
-                Text = "若出现黑屏、闪烁或鼠标偏移，请取消勾选后重新应用。\n还原竖排也会停用本插件。其他来源的 ddraw.dll 将保留。",
+                Text = "开启后，部分场景逐字显示时可能闪烁。\n如需停用，请退出游戏，取消勾选缩放后重新应用横排。\n还原竖排也会停用本插件。其他来源的 ddraw.dll 将保留。",
                 Font = new Font("Microsoft YaHei UI", 8.5f),
                 ForeColor = Color.FromArgb(133, 77, 14),
                 Bounds = new Rectangle(S(44), S(232), S(452), S(50))
@@ -1534,16 +1627,17 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
         static int Main(string[] args)
         {
             // CLI mode for automation/testing:
-            //   --apply <gameDir> [--no-scaling] [--no-saves] [--save-root <dir>]
+            //   --apply <gameDir> [--scaling | --no-scaling] [--no-saves] [--save-root <dir>]
             //   --restore <gameDir> [--no-saves] [--save-root <dir>]
             if (args.Length >= 2 && (args[0] == "--apply" || args[0] == "--restore"))
             {
                 string gameDir = args[1];
-                bool convSaves = true, scaling = args[0] == "--apply";
+                bool convSaves = true, scaling = false;
                 string saveRoot = null;
                 for (int i = 2; i < args.Length; i++)
                 {
-                    if (args[i] == "--no-scaling") scaling = false;
+                    if (args[i] == "--scaling") scaling = args[0] == "--apply";
+                    else if (args[i] == "--no-scaling") scaling = false;
                     else if (args[i] == "--no-saves") convSaves = false;
                     else if (args[i] == "--save-root" && i + 1 < args.Length) saveRoot = args[++i];
                 }
