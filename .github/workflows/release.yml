@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag name (e.g. v1.1.1)'
+        description: 'Release tag name (e.g. v1.1.2)'
         required: true
-        default: 'v1.1.1'
+        default: 'v1.1.2'
 
 permissions:
   contents: write
@@ -28,6 +28,22 @@ jobs:
       - name: Test legacy save boxes
         shell: powershell
         run: .\tests\LegacyBoxes.ps1
+
+      - name: Verify embedded scaling DLL and upgrade paths
+        shell: powershell
+        run: .\tests\Scaling.ps1
+
+      - name: Set up x86 assembler and linker
+        uses: msys2/setup-msys2@v2
+        id: mingw
+        with:
+          install: mingw-w64-x86_64-binutils
+
+      - name: Replay partial frame update
+        shell: pwsh
+        env:
+          MINGW_BIN: '${{ steps.mingw.outputs.msys2-location }}\mingw64\bin'
+        run: python tests/DirtyFrame.py
 
       - name: Generate SHA256 checksum and release notes
         shell: pwsh
@@ -54,6 +70,10 @@ jobs:
           ### 适用版本
           - 《装甲恶鬼村正》**翼之梦汉化版**（``Muramasa_chs.exe``，``1.30_OtomeDream``）
           - 当前仅在**步兵版**上进行了实机验证；由于本补丁不改动反和谐封包（``cg-patch.npa``），**理论上骑兵版同样适用**。
+
+          ### 窗口缩放升级
+          - 新增识别一种可能在文字或等待图标刷新时导致画面闪黑的旧插件。已使用 v1.1.1 内置局部刷新插件的玩家无需重复安装。
+          - 退出游戏，勾选「启用 16:9 窗口缩放」后重新应用横排。旧版会自动备份。若只升级插件，可取消转换存档。仅打开工具不会升级插件。
 
           ### 主要特性
           - **可选窗口缩放（默认不勾选）** 需要拖动边框或最大化时，请手动勾选 16:9 窗口缩放。开启后部分场景逐字显示时可能闪烁。请退出游戏，取消勾选缩放并重新应用横排即可停用。还原竖排也会停用已识别的插件，保留其他来源的同名 DLL。命令行默认停用缩放，可在 --apply 时加 --scaling 开启。

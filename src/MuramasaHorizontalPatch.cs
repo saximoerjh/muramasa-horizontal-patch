@@ -11,7 +11,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyVersion("1.1.1.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.2.0")]
 
 namespace MuramasaHorizontalPatch
 {
@@ -1298,7 +1298,7 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
             using (var g = CreateGraphics())
                 _scale = g.DpiX / 96f;
 
-            Text = "装甲恶鬼村正 - 底部横排文字栏补丁工具 v1.1.1";
+            Text = "装甲恶鬼村正 - 底部横排文字栏补丁工具 v1.1.2";
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -1379,7 +1379,7 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
                 Bounds = new Rectangle(S(26), S(206), S(468), S(24))
             };
             var scalingHint = new Label {
-                Text = "开启后，部分场景逐字显示时可能闪烁。\n如需停用，请退出游戏，取消勾选缩放后重新应用横排。\n还原竖排也会停用本插件。其他来源的 ddraw.dll 将保留。",
+                Text = "勾选后自动升级已识别的旧插件。部分场景仍可能闪烁。\n如需停用，请退出游戏，取消勾选缩放后重新应用横排。\n还原竖排也会停用本插件。其他来源的 ddraw.dll 将保留。",
                 Font = new Font("Microsoft YaHei UI", 8.5f),
                 ForeColor = Color.FromArgb(133, 77, 14),
                 Bounds = new Rectangle(S(44), S(232), S(452), S(50))
@@ -1503,7 +1503,12 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
                 string curHash = FileHash(Path.Combine(dir, "nss.npa"));
                 string hHash = FileHash(Path.Combine(dir, "patch_horizontal", "nss.npa"));
                 string vHash = FileHash(Path.Combine(dir, "backup_vertical", "nss.npa"));
-                if (curHash != "" && curHash == hHash)
+                if (WindowScaling.NeedsUpgrade(dir))
+                {
+                    _lblStatus.Text = "检测到可能闪黑的旧插件。勾选缩放后应用可升级，不勾选则停用。";
+                    _lblStatus.ForeColor = Color.FromArgb(160, 75, 10);
+                }
+                else if (curHash != "" && curHash == hHash)
                 {
                     _lblStatus.Text = "当前状态：已安装 底部横排文字栏补丁（含左侧表情）";
                     _lblStatus.ForeColor = Color.FromArgb(22, 128, 60);
