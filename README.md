@@ -4,7 +4,13 @@
 
 [下载 Windows 补丁工具](https://github.com/saximoerjh/muramasa-horizontal-patch/releases/latest/download/MuramasaHorizontalPatch.exe) · [发布记录与校验文件](https://github.com/saximoerjh/muramasa-horizontal-patch/releases/latest)
 
-![本篇横排效果预览](assets/preview.jpg)
+## v1.2.2 工具界面
+
+| 本篇 · 自动检测 | 邪念篇（FD）· 手动选择 |
+| :---: | :---: |
+| [![本篇 v1.2.2 完整窗口](assets/patch-tool-v1.2.2.png)](assets/patch-tool-v1.2.2.png) | [![邪念篇 v1.2.2 完整窗口](assets/patch-tool-fd-v1.2.2.png)](assets/patch-tool-fd-v1.2.2.png) |
+
+点击截图可查看原图。本篇截图中的橙色提示表示可升级旧版缩放插件。邪念篇不支持窗口缩放，因此该选项显示为灰色。
 
 **v1.2.2 已将美化界面设为默认界面。** 赤色富士山、纸纹背景和足利茶茶丸「变装·笑脸」图标（B03）都已内置。只需下载一个 EXE。如果已安装 v1.2.1 横排补丁，只想更新工具外观，替换工具即可，无需重新应用补丁或转换存档。
 
@@ -23,15 +29,9 @@
 
 本篇以翼之梦汉化版（1.30_OtomeDream）为准，仅步兵版经过实机验证。邪念篇以 `MuramasaAD_cn.exe` 汉化版为准。能识别启动文件不代表其他发行版已验证兼容。
 
-## 工具完整界面
+## 游戏内横排效果
 
-**本篇 · 自动检测**　下拉框右侧显示「已选择 · 本篇」。图中橙色提示表示已检测到旧版插件。如需拖动边框或最大化，在应用前勾选「启用 16:9 窗口缩放」。
-
-![本篇自动检测完整窗口，显示游戏目录、版本、存档、缩放选项、操作按钮和日志区](assets/patch-tool.png)
-
-**邪念篇 · 手动选择**　图中已安装横排，缩放选项不可用，存档数量只统计邪念篇。首次安装时状态和存档数量会有所不同。
-
-![邪念篇手动选择完整窗口，显示已安装状态、禁用的缩放选项、操作按钮和日志区](assets/patch-tool-fd.png)
+![本篇游戏内横排效果](assets/preview.jpg)
 
 ## 升级本篇缩放插件
 
