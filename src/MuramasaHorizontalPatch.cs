@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -11,7 +11,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyVersion("1.1.2.0")]
+[assembly: System.Reflection.AssemblyVersion("1.2.0.0")]
 
 namespace MuramasaHorizontalPatch
 {
@@ -1042,7 +1042,7 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
             foreach (var gameFolder in Directory.GetDirectories(nitroRoot))
             {
                 string gName = Path.GetFileName(gameFolder);
-                if (!gName.Contains("村正")) continue;
+                if (!gName.Contains("村正") || gName.Contains("邪念")) continue;
                 ScanSaveRoot(gameFolder, slots);
             }
             return slots;
@@ -1274,6 +1274,8 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
 
     class MainForm : Form
     {
+        private readonly ComboBox _edition = new ComboBox();
+        private readonly Label _detected = new Label();
         private TextBox _txtGameDir;
         private Label _lblStatus;
         private Label _lblSaves;
@@ -1298,14 +1300,14 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
             using (var g = CreateGraphics())
                 _scale = g.DpiX / 96f;
 
-            Text = "装甲恶鬼村正 - 底部横排文字栏补丁工具 v1.1.2";
+            Text = "装甲恶鬼村正 - 底部横排文字栏补丁工具 v1.2.0";
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
             AutoScaleMode = AutoScaleMode.None;
             Font = new Font("Microsoft YaHei UI", 9.5f);
             BackColor = Color.FromArgb(248, 249, 250);
-            ClientSize = new Size(S(520), S(531));
+            ClientSize = new Size(S(520), S(567));
 
             var lblTitle = new Label {
                 Text = "装甲恶鬼村正 · 底部横排文字栏补丁",
@@ -1317,7 +1319,7 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
             };
 
             var lblDir = new Label {
-                Text = "游戏根目录（包含 nss.npa / cg.npa / cg2.npa）：",
+                Text = "游戏根目录（本篇 / 邪念篇）",
                 Font = new Font("Microsoft YaHei UI", 9f),
                 ForeColor = Color.FromArgb(71, 85, 105),
                 AutoSize = false,
@@ -1343,7 +1345,7 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
             var panelStatus = new Panel {
                 BackColor = Color.White,
                 BorderStyle = BorderStyle.FixedSingle,
-                Bounds = new Rectangle(S(24), S(110), S(472), S(62))
+                Bounds = new Rectangle(S(24), S(146), S(472), S(62))
             };
 
             _lblStatus = new Label {
@@ -1369,20 +1371,20 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
                 AutoSize = false,
                 Font = new Font("Microsoft YaHei UI", 9f),
                 ForeColor = Color.FromArgb(51, 65, 85),
-                Bounds = new Rectangle(S(26), S(180), S(468), S(24))
+                Bounds = new Rectangle(S(26), S(216), S(468), S(24))
             };
 
             _chkScaling = new CheckBox {
                 Text = "启用 16:9 窗口缩放（可拖动边框、最大化，默认关闭）",
                 Checked = false,
                 Font = new Font("Microsoft YaHei UI", 9f),
-                Bounds = new Rectangle(S(26), S(206), S(468), S(24))
+                Bounds = new Rectangle(S(26), S(242), S(468), S(24))
             };
             var scalingHint = new Label {
                 Text = "勾选后自动升级已识别的旧插件。部分场景仍可能闪烁。\n如需停用，请退出游戏，取消勾选缩放后重新应用横排。\n还原竖排也会停用本插件。其他来源的 ddraw.dll 将保留。",
                 Font = new Font("Microsoft YaHei UI", 8.5f),
                 ForeColor = Color.FromArgb(133, 77, 14),
-                Bounds = new Rectangle(S(44), S(232), S(452), S(50))
+                Bounds = new Rectangle(S(44), S(268), S(452), S(50))
             };
 
             _btnApply = new Button {
@@ -1392,7 +1394,7 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
                 FlatStyle = FlatStyle.Flat,
                 Font = new Font("Microsoft YaHei UI", 9.5f, FontStyle.Bold),
                 Cursor = Cursors.Hand,
-                Bounds = new Rectangle(S(24), S(288), S(472), S(40))
+                Bounds = new Rectangle(S(24), S(324), S(472), S(40))
             };
             _btnApply.FlatAppearance.BorderSize = 0;
             _btnApply.Click += (s, e) => RunPatch(true);
@@ -1404,7 +1406,7 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
                 FlatStyle = FlatStyle.Flat,
                 Font = new Font("Microsoft YaHei UI", 9.5f),
                 Cursor = Cursors.Hand,
-                Bounds = new Rectangle(S(24), S(334), S(230), S(36))
+                Bounds = new Rectangle(S(24), S(370), S(230), S(36))
             };
             _btnRestore.FlatAppearance.BorderColor = Color.FromArgb(209, 213, 219);
             _btnRestore.Click += (s, e) => RunPatch(false);
@@ -1416,7 +1418,7 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
                 FlatStyle = FlatStyle.Flat,
                 Font = new Font("Microsoft YaHei UI", 9.5f, FontStyle.Bold),
                 Cursor = Cursors.Hand,
-                Bounds = new Rectangle(S(266), S(334), S(230), S(36))
+                Bounds = new Rectangle(S(266), S(370), S(230), S(36))
             };
             _btnLaunch.FlatAppearance.BorderSize = 0;
             _btnLaunch.Click += (s, e) => LaunchGame();
@@ -1428,9 +1430,18 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
                 BackColor = Color.FromArgb(241, 245, 249),
                 ForeColor = Color.FromArgb(51, 65, 85),
                 Font = new Font("Consolas", 8.5f),
-                Bounds = new Rectangle(S(24), S(380), S(472), S(132))
+                Bounds = new Rectangle(S(24), S(416), S(472), S(132))
             };
 
+            _edition.DropDownStyle = ComboBoxStyle.DropDownList;
+            _edition.Items.AddRange(new object[] { "自动检测", "本篇", "邪念篇（FD）" });
+            _edition.Bounds = new Rectangle(S(24), S(110), S(138), S(28));
+            _edition.SelectedIndex = 0;
+            _edition.SelectedIndexChanged += (s, e) => RefreshStatus();
+            _detected.Bounds = new Rectangle(S(170), S(109), S(330), S(30));
+            _detected.TextAlign = ContentAlignment.MiddleLeft;
+            Controls.Add(_edition);
+            Controls.Add(_detected);
             Controls.Add(lblTitle);
             Controls.Add(lblDir);
             Controls.Add(_txtGameDir);
@@ -1448,13 +1459,13 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
         private void AutoDetectGameDir()
         {
             string exeDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
-            if (IsValidGameDir(exeDir))
+            if (Game.HasCore(exeDir))
             {
                 _txtGameDir.Text = exeDir;
                 return;
             }
             string cwd = Environment.CurrentDirectory.TrimEnd('\\');
-            if (IsValidGameDir(cwd))
+            if (Game.HasCore(cwd))
             {
                 _txtGameDir.Text = cwd;
                 return;
@@ -1462,19 +1473,18 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
             _txtGameDir.Text = "";
         }
 
-        private static bool IsValidGameDir(string dir)
+        private Edition Selected(string dir)
         {
-            return !string.IsNullOrEmpty(dir)
-                && File.Exists(Path.Combine(dir, "nss.npa"))
-                && File.Exists(Path.Combine(dir, "cg.npa"))
-                && File.Exists(Path.Combine(dir, "cg2.npa"));
+            string message;
+            var target = Game.Resolve(dir, (Edition)_edition.SelectedIndex, out message);
+            _detected.Text = target == Edition.Auto ? message : "目标版本：" + message;
+            return target;
         }
-
         private void BrowseFolder()
         {
             using (var dlg = new FolderBrowserDialog())
             {
-                dlg.Description = "请选择《装甲恶鬼村正》游戏根目录（含 nss.npa、cg.npa、cg2.npa）";
+                dlg.Description = "请选择《装甲恶鬼村正》游戏根目录（含 nss.npa、cg.npa）";
                 if (Directory.Exists(_txtGameDir.Text))
                     dlg.SelectedPath = _txtGameDir.Text;
                 if (dlg.ShowDialog() == DialogResult.OK)
@@ -1493,17 +1503,22 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
         private void RefreshStatus()
         {
             string dir = _txtGameDir.Text.Trim();
-            if (!IsValidGameDir(dir))
+            var target = Selected(dir);
+            _btnApply.Enabled = _btnRestore.Enabled = _btnLaunch.Enabled = target != Edition.Auto;
+            _chkScaling.Enabled = target == Edition.Main;
+            if (!_chkScaling.Enabled) _chkScaling.Checked = false;
+            if (target == Edition.Auto)
             {
-                _lblStatus.Text = "状态：请先选择包含 nss.npa / cg.npa / cg2.npa 的游戏目录";
-                _lblStatus.ForeColor = Color.FromArgb(180, 83, 9);
+                _lblStatus.Text = "确定游戏版本后即可应用或还原补丁。";
+                _lblSaves.Text = "";
+                return;
             }
             else
             {
                 string curHash = FileHash(Path.Combine(dir, "nss.npa"));
                 string hHash = FileHash(Path.Combine(dir, "patch_horizontal", "nss.npa"));
                 string vHash = FileHash(Path.Combine(dir, "backup_vertical", "nss.npa"));
-                if (WindowScaling.NeedsUpgrade(dir))
+                if (target == Edition.Main && WindowScaling.NeedsUpgrade(dir))
                 {
                     _lblStatus.Text = "检测到可能闪黑的旧插件。勾选缩放后应用可升级，不勾选则停用。";
                     _lblStatus.ForeColor = Color.FromArgb(160, 75, 10);
@@ -1525,17 +1540,12 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
                 }
             }
 
-            var saves = PatchEngine.FindAllSaveSlotDirs();
+            var saves = target == Edition.FD ? MuramasaJanenHorizontalPatch.PatchEngine.FindAllSaveSlotDirs() : PatchEngine.FindAllSaveSlotDirs();
             _lblSaves.Text = saves.Count > 0
                 ? string.Format("存档检测：在 AppData 中检测到 {0} 个存档，可一键同步转换", saves.Count)
                 : "存档检测：暂未检测到已有存档（新开游戏直接生效）";
         }
 
-        private static bool IsGameRunning()
-        {
-            return Process.GetProcessesByName("Muramasa_chs").Length > 0
-                || Process.GetProcessesByName("Muramasa").Length > 0;
-        }
 
         private void AppendLog(string msg)
         {
@@ -1546,37 +1556,16 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
         private void RunPatch(bool toHorizontal)
         {
             string dir = _txtGameDir.Text.Trim();
-            if (!IsValidGameDir(dir))
-            {
-                MessageBox.Show("请先选择正确的游戏根目录（需包含 nss.npa、cg.npa、cg2.npa）。",
-                    "提示", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-            if (IsGameRunning())
-            {
-                MessageBox.Show("检测到游戏正在运行，请先关闭游戏窗口后再执行操作！",
-                    "提示", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
+            var target = Selected(dir);
+            if (target == Edition.Auto) { RefreshStatus(); return; }
             bool scaling = toHorizontal && _chkScaling.Checked;
-            _btnLaunch.Enabled = _chkScaling.Enabled = false;
-            _btnApply.Enabled = false;
-            _btnRestore.Enabled = false;
+            Enabled = false;
             _txtLog.Clear();
             try
             {
                 UseWaitCursor = true;
-                if (toHorizontal)
-                {
-                    PatchEngine.ApplyPatch(dir, _chkSaves.Checked, null, AppendLog);
-                }
-                else
-                {
-                    PatchEngine.RestoreVertical(dir, _chkSaves.Checked, null, AppendLog);
-                }
                 string result;
-                int code = WindowScaling.Configure(dir, scaling, out result);
+                int code = Game.Run(target, dir, toHorizontal, _chkSaves.Checked, null, scaling, AppendLog, out result);
                 AppendLog(result);
                 RefreshStatus();
                 string layout = toHorizontal ? "已应用底部横排，原始封包备份在 backup_vertical。" : "已还原原版竖排。";
@@ -1592,24 +1581,25 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
             finally
             {
                 UseWaitCursor = false;
-                _btnLaunch.Enabled = _chkScaling.Enabled = true;
-                _btnApply.Enabled = true;
-                _btnRestore.Enabled = true;
+                Enabled = true;
+                RefreshStatus();
             }
         }
-
         private void LaunchGame()
         {
             string dir = _txtGameDir.Text.Trim();
-            string exe = Path.Combine(dir, "Muramasa_chs.exe");
-            if (!File.Exists(exe)) exe = Path.Combine(dir, "Muramasa.exe");
+            var target = Selected(dir);
+            if (target == Edition.Auto) { RefreshStatus(); return; }
+            var names = Game.Names(target);
+            string exe = Path.Combine(dir, names[0] + ".exe");
+            if (!File.Exists(exe)) exe = Path.Combine(dir, names[1] + ".exe");
             if (!File.Exists(exe))
             {
-                MessageBox.Show("未在所选目录中找到 Muramasa_chs.exe 或 Muramasa.exe。",
+                MessageBox.Show("未找到 " + string.Join(".exe 或 ", names) + ".exe。",
                     "提示", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-            if (IsGameRunning())
+            if (Game.Running(target))
             {
                 MessageBox.Show("游戏已经在运行中。", "提示", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
@@ -1638,22 +1628,30 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
             {
                 string gameDir = args[1];
                 bool convSaves = true, scaling = false;
-                string saveRoot = null;
+                Edition choice = Edition.Auto; string saveRoot = null;
                 for (int i = 2; i < args.Length; i++)
                 {
-                    if (args[i] == "--scaling") scaling = args[0] == "--apply";
+                    if (args[i] == "--game")
+                    {
+                        if (++i >= args.Length) return 1;
+                        switch (args[i]) {
+                            case "auto": choice = Edition.Auto; break;
+                            case "main": choice = Edition.Main; break;
+                            case "fd": choice = Edition.FD; break;
+                            default: return 1;
+                        }
+                    }
+                    else if (args[i] == "--scaling") scaling = args[0] == "--apply";
                     else if (args[i] == "--no-scaling") scaling = false;
                     else if (args[i] == "--no-saves") convSaves = false;
-                    else if (args[i] == "--save-root" && i + 1 < args.Length) saveRoot = args[++i];
+                    else if (args[i] == "--save-root" && i + 1 < args.Length) saveRoot = args[++i]; else return 1;
                 }
                 try
                 {
-                    if (args[0] == "--apply")
-                        PatchEngine.ApplyPatch(gameDir, convSaves, saveRoot, m => Console.WriteLine(m));
-                    else
-                        PatchEngine.RestoreVertical(gameDir, convSaves, saveRoot, m => Console.WriteLine(m));
                     string result;
-                    int code = WindowScaling.Configure(gameDir, scaling, out result);
+                    var target = Game.Resolve(gameDir, choice, out result);
+                    if (target == Edition.Auto) throw new InvalidOperationException(result);
+                    int code = Game.Run(target, gameDir, args[0] == "--apply", convSaves, saveRoot, scaling, Console.WriteLine, out result);
                     Console.WriteLine(result);
                     return code;
                 }

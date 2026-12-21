@@ -1,79 +1,46 @@
-# 装甲恶鬼村正 · 底部横排文字栏补丁 v1.1.2 (`muramasa-horizontal-patch`)
+﻿# 《装甲恶鬼村正》本篇与邪念篇横排补丁 v1.2.0
 
-> **适用版本**：《装甲恶鬼村正》**翼之梦汉化版**（`Muramasa_chs.exe`，`1.30_OtomeDream`）。当前仅在**步兵版**上进行了实机验证；由于本补丁不改动反和谐封包（`cg-patch.npa`），**理论上骑兵版同样适用**。
+将竖排对白改为画面底部的横排文字栏，角色头像和铭牌移至左侧。**本篇和邪念篇（FD）共用一个工具**，两部游戏需分别选择目录、应用补丁。
 
-将 Nitroplus 视觉小说《装甲恶鬼村正》（*Full Metal Daemon: Muramasa*）原版的**竖排文字栏**改造为标准 ADV 风格的**底部横排文字栏**，并将原版出现在文字栏上方的**角色表情头像与铭牌**统一移至底部文字栏的**左侧**。
+[下载 Windows 补丁工具](https://github.com/saximoerjh/muramasa-horizontal-patch/releases/latest/download/MuramasaHorizontalPatch.exe) · [发布记录与校验文件](https://github.com/saximoerjh/muramasa-horizontal-patch/releases/latest)
 
-本工具以**无版权文件分发**的纯补丁程序形式实现：所有底图与脚本均在本地直接从玩家自己的游戏本体提取并无损生成，自动备份原版文件，并支持**一键同步转换已有旧存档**以及随时**一键还原原版竖排**。
+![本篇横排效果预览](assets/preview.jpg)
 
----
+## 安装与版本选择
 
-## 效果预览
+1. 保存进度并退出游戏，运行 `MuramasaHorizontalPatch.exe`。升级旧版时可直接使用新版工具，请保留原来的 `backup_vertical`。
+2. 点击「浏览...」，选择**能直接看到游戏 EXE 和资源包**的文件夹。若工具已填入路径，先核对目录和「目标版本」。
+3. 默认使用「自动检测」。无法识别时，从下拉框手动选择「本篇」或「邪念篇（FD）」。若按钮仍不可用，请按下表检查文件，避免把两部游戏放进同一目录。
+4. 继续旧进度时，保持「同时转换已有存档」勾选。只想从头开始或暂时不处理存档时可取消。窗口缩放仅限本篇，默认关闭。
+5. 点击蓝色的「应用 / 切换为 底部横排文字栏」。等待完成，查看结果和底部日志，再点击「启动游戏」。
 
-![底部横排文字栏与左侧角色表情效果预览](assets/preview.jpg)
-
----
-
-## 主要特性
-
-- **标准底部横排文字栏**：从玩家本地 `cg.npa` 无损提取原版底图，保留原版圆角与红色角色框纹饰，扩展生成 `800×134` 居中底部半透明对话框（适配 `1024×576` 原生分辨率）。
-- **角色表情在文字栏左侧**：将所有说话人的表情图（`fw*.png`）与铭牌图（`nw*.png`）统一对齐到文字栏左侧 `(116, 450)`，台词自动在右侧横排显示；旁白自动占满整行宽度，兼容振假名（`<RUBY>`）、回忆棕褐/黑白滤镜及剧情特效。
-- **旧存档兼容**：勾选「同时转换已有存档」后，工具会等长更新 `script.npf` 中的嵌入脚本。读档后如果横排对白和空竖框同时出现，请退出游戏，保持该选项勾选，重新应用新版横排补丁。新版还会检查 `frames.npf`，仅在识别出横排框和旧竖框共存的画面时，将旧竖框的显示强度归零。普通、彩色和特殊对白都使用横排框。无需额外的常驻程序。
-- **安全可逆**：
-  - 首次打补丁自动将原始 `nss.npa`、`cg2.npa` 及原始存档备份到游戏目录的 `backup_vertical/`（永不覆盖原始备份）。
-  - 自动检测 `Muramasa_chs.exe` / `Muramasa.exe` 是否正在运行，防止游戏运行时覆盖封包导致异常。
-  - 不修改 1.3GB 的 `cg.npa` 本体，也不改动步兵/骑兵补丁 `cg-patch.npa`，与原有反和谐切换完全兼容。
-- **零依赖独立 EXE**：基于 Windows 内置 `.NET Framework 4.x` 编译，内嵌窗口缩放插件，无需安装 Python 或任何运行库；支持高 DPI 清晰显示。
-
----
-
-## 目录结构
-
-```text
-muramasa-horizontal-patch/
-├── README.md                          # 说明文档
-├── LICENSE                            # MIT 开源许可证
-├── .gitignore                         # Git 忽略规则
-├── build.bat                          # 一键源码编译脚本（调用系统自带 csc.exe）
-├── assets/
-│   ├── patch-tool.png                 # 补丁工具选项与操作按钮
-│   └── preview.jpg                    # 实机效果预览图
-├── src/
-│   ├── MuramasaHorizontalPatch.cs     # 横排补丁与图形界面
-│   ├── WindowScaling.cs               # 缩放插件安装与停用
-│   └── scaling/                       # ddraw.dll 与生成脚本 build_ddraw.py
-└── release/
-    └── MuramasaHorizontalPatch.exe    # 预编译好的独立可执行程序
-```
-
----
-
-## 如何运行
-
-### 方式一：图形界面一键安装（推荐）
-
-1. **先关闭正在运行的游戏窗口**（确保 `Muramasa_chs.exe` / `Muramasa.exe` 未运行）。
-2. 双击运行 `release/MuramasaHorizontalPatch.exe`（也可以将它直接复制到游戏根目录后双击，程序会自动识别当前目录）。
-3. 如果程序未自动识别路径，点击右上角 **「浏览...」** 选择《装甲恶鬼村正》游戏根目录（即包含 `nss.npa`、`cg.npa`、`cg2.npa` 的文件夹）。
-4. 对照下图选择要启用的功能。每次打开工具时，默认只勾选存档转换。需要缩放时请手动勾选第二项。勾选状态只表示本次操作的选择，不能用来判断插件是否已安装。
-
-![补丁工具实拍局部：默认勾选转换存档，窗口缩放未勾选，下方为应用、还原和启动按钮](assets/patch-tool.png)
-
-| 图中选项 | 保持勾选 | 取消勾选 |
+| 目标版本 | 常见启动文件 | 所需资源包 |
 | --- | --- | --- |
-| 同时转换已有存档 | 备份并转换检测到的旧存档，让旧进度也使用横排 | 本次不处理存档，读旧档时可能仍显示竖排 |
-| 启用 16:9 窗口缩放 | 在兼容版本上安装缩放插件，可拖动边框、最大化，部分场景逐字显示时可能闪烁 | 应用横排时跳过安装，已识别的缩放插件也会停用 |
+| 本篇 | `Muramasa_chs.exe` 或 `Muramasa.exe` | `nss.npa`、`cg.npa`、`cg2.npa` |
+| 邪念篇（FD） | `MuramasaAD_cn.exe` 或 `MuramasaAD.exe` | `nss.npa`、`cg.npa`，原版可以没有 `cg2.npa` |
 
-点击蓝色 **「应用 / 切换为 底部横排文字栏」**，查看下方日志，分别确认文字栏和缩放的处理结果。横排成功后可点击绿色 **「启动游戏」**。请保留游戏目录里的 `backup_vertical/`，还原时需要其中的原始封包。
+本篇以翼之梦汉化版（1.30_OtomeDream）为准，仅步兵版经过实机验证。邪念篇以 `MuramasaAD_cn.exe` 汉化版为准。能识别启动文件不代表其他发行版已验证兼容。
 
-#### 如何停用或还原
+## 工具完整界面
 
-先退出游戏，重新打开工具并确认游戏目录。
+**本篇 · 自动检测**　下拉框右侧显示「目标版本：本篇」。如需拖动边框或最大化，在应用前勾选「启用 16:9 窗口缩放」。
 
-- **保留横排，只停用缩放**　取消第二项，再点蓝色 **「应用 / 切换为 底部横排文字栏」**。只取消勾选就关闭工具不会生效。若无需再次转换存档，也取消第一项。
-- **恢复原版竖排**　点左下角灰色 **「还原为 原版竖排文字栏」**。工具会从备份恢复 `nss.npa` 和 `cg2.npa`，并停用已识别的缩放插件，无需取消第二项。要同步把已有存档中的脚本改回竖排，请保持第一项勾选。修复过的画面会单独备份到对应存档的备份目录，只有当前画面数据与修复时完全一致才会还原该画面，避免回滚后续进度。
+![本篇自动检测完整窗口，显示游戏目录、版本、存档、缩放选项、操作按钮和日志区](assets/patch-tool.png)
 
-### 窗口缩放与兼容性
+**邪念篇 · 手动选择**　图中已安装横排，缩放选项不可用，存档数量只统计邪念篇。首次安装时状态和存档数量会有所不同。
+
+![邪念篇手动选择完整窗口，显示已安装状态、禁用的缩放选项、操作按钮和日志区](assets/patch-tool-fd.png)
+
+## 存档、备份与还原
+
+- **存档**　工具分别扫描 AppData 下的本篇和邪念篇存档。首次转换前的备份位于游戏目录的 `backup_vertical\saves`。如读档后仍有旧竖框，请退出游戏，勾选存档转换后重新应用横排。
+- **还原竖排**　退出游戏，选回同一个目录并核对版本，点击「还原为 原版竖排文字栏」。需要同步恢复存档中的竖排脚本时，保持存档转换勾选。此操作不会把游戏进度回滚到首次备份时。
+- **资源包**　请保留 `backup_vertical` 和 `patch_horizontal`。还原会恢复备份的 `nss.npa` 和原有的 `cg2.npa`。邪念篇原来没有 `cg2.npa` 时会移除补丁生成的包，并清理补丁写入的两张宽版贴图。若自行修改过 `cg2\sys\adv`，请先另行备份。
+- **停用本篇缩放**　退出游戏，取消缩放勾选后重新应用横排，或直接还原竖排。只改勾选状态不会生效。其他来源的 `ddraw.dll` 会保留。
+
+[查看补丁使用说明与更新日志](补丁使用说明.md)
+
+## 本篇窗口缩放与兼容性
 
 **缩放默认关闭。** v1.1.2 新增对另一种旧版缩放插件的识别。该旧版在游戏只更新文字或等待图标时，可能把其余画面刷黑。新版沿用 v1.1.1 的局部刷新插件，保留上一次画面中未更新的区域。
 
@@ -88,59 +55,42 @@ muramasa-horizontal-patch/
 - **显示异常**　显卡驱动、叠加层或高 DPI 环境下可能出现黑屏、闪烁、视频错位、鼠标偏移或启动失败。请退出游戏，取消勾选缩放后重新应用横排。无需转换存档时也可取消存档选项。
 - **停用与还原**　取消勾选后应用，或点击还原竖排，都会把已识别的插件移至 backup_vertical/ddraw-*.bak，包括此前手动安装的同版和旧版。下次打开工具时缩放仍默认不勾选。若游戏无法启动，也可关闭游戏后手动改名游戏目录下的本插件，勿改系统目录中的 DLL。
 
-### 方式二：命令行模式（适合自动化 / 脚本调用）
+## 自动检测规则
+
+工具优先检查启动文件名和已知版本的 `cg.npa` 大小。本篇为 1,308,328,684 字节，邪念篇为 1,402,084,625 字节。应用横排不会改动这个包。
+
+如果上述两项都无法判断，工具会结合目录名和配套文件识别。本篇检查「村正」「本篇」或 Muramasa 等名称以及 `sound2.npa`、`voice2.npa`。邪念篇检查「邪念」、Janen、FD 等标记以及 `qrtool.dll`、`SdActi.exe`。自动检测遇到冲突会暂停，手动选择仍需通过核心文件校验。
+
+## 命令行
+
+在仓库根目录运行以下示例。每条命令独立执行，请替换为实际游戏路径。
 
 ```bat
-:: 应用底部横排补丁（含自动转换已有存档）
 release\MuramasaHorizontalPatch.exe --apply "D:\Games\Muramasa"
-
-:: 应用横排并手动启用缩放
-release\MuramasaHorizontalPatch.exe --apply "D:\Games\Muramasa" --scaling
-
-:: 仅修补游戏本体，不转换存档
-release\MuramasaHorizontalPatch.exe --apply "D:\Games\Muramasa" --no-saves
-
-:: 还原原版竖排（含同步还原存档）
-release\MuramasaHorizontalPatch.exe --restore "D:\Games\Muramasa"
+release\MuramasaHorizontalPatch.exe --apply "D:\Games\Muramasa" --game main --scaling
+release\MuramasaHorizontalPatch.exe --apply "D:\Games\Janen" --game fd --no-saves
+release\MuramasaHorizontalPatch.exe --restore "D:\Games\Janen" --game fd
 ```
 
----
+| 参数 | 行为 |
+| --- | --- |
+| `--game auto`、`--game main`、`--game fd` | 自动检测（默认）、本篇、邪念篇，应用和还原均可用 |
+| `--no-saves` | 跳过默认的存档转换 |
+| `--save-root "路径"` | 指定存档根目录，需自行确认属于目标游戏 |
+| `--scaling` | 仅用于本篇横排，邪念篇应用时传入会报错 |
+| `--no-scaling` | 默认行为，本篇会停用已识别的缩放插件 |
 
-命令行默认停用已识别的缩放插件（等同于 `--no-scaling`）。仅在 `--apply` 时可用 `--scaling` 开启。退出码 0 表示成功，1 表示主操作出错，2 表示文字栏已处理，但请求的缩放操作被跳过或失败。
+退出码 0 表示成功，1 表示主操作失败，2 表示文字栏已处理，但缩放操作跳过或失败。
 
-### 方式三：从源码自行编译
+## 开发与构建
 
-无需安装 Visual Studio、.NET SDK 或任何第三方依赖，Windows 10 / 11 系统自带的 `.NET Framework 4.x` 编译器即可直接编译：
+在 Windows 下运行 `build.bat`，使用 .NET Framework 4.x 的 C# 编译器生成 `release\MuramasaHorizontalPatch.exe`。
 
-```bat
-git clone https://github.com/saximoerjh/muramasa-horizontal-patch.git
-cd muramasa-horizontal-patch
-build.bat
-```
+- [Edition.cs](src/Edition.cs) 负责版本检测、运行状态检查和补丁分派。
+- [MuramasaHorizontalPatch.cs](src/MuramasaHorizontalPatch.cs) 包含本篇引擎、共用界面和命令行入口。[Janen.cs](src/Janen.cs) 处理邪念篇的脚本、贴图和存档。
+- 两套引擎从本地游戏提取素材，等长修补 `function.nss` 与 `function_stand.nss`，并按选项更新存档中的 `script.npf`。不改写游戏 EXE。
+- [WindowScaling.cs](src/WindowScaling.cs) 管理本篇插件。普通构建直接嵌入 `src/scaling/ddraw.dll`。重新生成插件需 Python 3 和支持 i386 的 MinGW binutils，设置 `MINGW_BIN` 后运行 `python src/scaling/build_ddraw.py`，再运行 `build.bat`。
 
-普通构建直接嵌入 src/scaling/ddraw.dll。如需修改插件，使用 Python 3 和支持 i386 的 MinGW binutils，将 MINGW_BIN 指向包含 dlltool.exe、as.exe、ld.exe 和 strip.exe 的目录，执行 `python src/scaling/build_ddraw.py` 后重新运行 `build.bat`。
+## 许可证
 
-编译完成后会在 `release\MuramasaHorizontalPatch.exe` 生成最新的独立可执行文件。
-
----
-
-## 适用版本与注意事项
-
-- **适用版本**：《装甲恶鬼村正》**翼之梦汉化版**（`Muramasa_chs.exe`，`1.30_OtomeDream`，N2System 引擎 / NPA v1 封包）。当前仅在**步兵版**上进行了实机验证；因补丁仅读取 `cg.npa` 文字栏底图并修改 `nss.npa` / `cg2.npa`，不涉及 `cg-patch.npa`，**理论上骑兵版同样适用**。其他版本（如日文原版等）暂未实测。
-- **切勿在游戏运行时打补丁或切换版式**：N2System 会在启动时把 `nss.npa` 的文件偏移表缓存在内存中，运行中覆盖会导致游戏读取系统脚本（如点击 X 退出确认框）失败。本程序已内置进程检查以防误操作。
-- **原有存档备份位置**：首次转换存档前，完整原始存档会自动保存在 `<游戏目录>\backup_vertical\saves\` 下，可随时手动或通过本工具恢复。
-
----
-
-## 技术原理简介
-
-1. **NPA v1 封包读写**：实现了 Muramasa 专用字节置换表、文件头/文件名加密、基于流式定位的大文件定向提取（从 1.3GB 的 `cg.npa` 中仅读取 ~41KB 目标贴图），并将生成的宽版贴图按目录字典序写入 `cg2.npa`（引擎挂载前缀为 `cg2/`），同时重算 1-based 父目录索引 `eid`。
-2. **脚本等长原位修补**：仅修改 `nss.npa` 内的 `function.nss` 与 `function_stand.nss`（GBK 编码），将其余 900+ 剧情脚本保持原封不动。每个被修改的函数均用尾随空白填充至与原函数**完全一致的字节长度**，保证文件总字节数及所有函数的起始字节偏移与原版零偏差。
-3. **旧存档脚本迁移**：由于 N2System 会将开档时 `#include` 的 `function.nss` 与 `function_stand.nss` 完整嵌入每个存档的 `script.npf`（`NPSF` 加密压缩容器内含 `NPSS` 结构），等长原位替换确保存档内预解析函数偏移表完全有效，从而实现旧存档零崩溃、零丢进度直接切换横排。
-
----
-
-## 免责声明与许可证
-
-- 本项目仅包含补丁工具源代码与编译产物，**不包含任何游戏本体文件、图像、音频或脚本资源**。请支持正版游戏。
-- 本项目采用 [MIT License](LICENSE) 开源许可证发布。
+本项目为非官方工具，发布程序不含游戏本体。游戏及汉化内容归各自权利人所有。工具采用 [MIT 许可证](LICENSE)。

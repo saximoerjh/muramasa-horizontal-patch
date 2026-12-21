@@ -15,7 +15,7 @@ if not exist "release" mkdir "release"
     /resource:"src\scaling\ddraw.dll",WindowScaling.dll ^
     /out:"release\MuramasaHorizontalPatch.exe" ^
     /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.IO.Compression.dll ^
-    "src\WindowScaling.cs" "src\MuramasaHorizontalPatch.cs"
+    "src\Janen.cs" "src\Edition.cs" "src\WindowScaling.cs" "src\MuramasaHorizontalPatch.cs"
 
 if errorlevel 1 (
     echo [Error] Compilation failed!
