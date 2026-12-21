@@ -19,3 +19,4 @@ bin/
 *.npf
 backup_vertical/
 patch_horizontal/
+release/Local/

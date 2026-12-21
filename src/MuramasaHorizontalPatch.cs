@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -11,7 +11,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyVersion("1.2.1.0")]
+[assembly: System.Reflection.AssemblyVersion("1.2.2.0")]
 
 namespace MuramasaHorizontalPatch
 {
@@ -1295,167 +1295,150 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
             RefreshStatus();
         }
 
+        private Rectangle Box(int x,int y,int w,int h)
+        {
+            return new Rectangle(S(x),S(y),S(w),S(h));
+        }
+
+        private static Color Ink(string hex) { return ColorTranslator.FromHtml("#"+hex); }
+
+        private void PaintSkin()
+        {
+            var canvas = new Bitmap(ClientSize.Width, ClientSize.Height);
+            using (var g = Graphics.FromImage(canvas))
+            {
+                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                g.Clear(Ink("F5EBD6"));
+                var asm = typeof(MainForm).Assembly;
+                using (var paper = asm.GetManifestResourceStream("Paper.png"))
+                if (paper != null)
+                using (var image = Image.FromStream(paper))
+                    g.DrawImage(image, Box(0,140,600,488), 0,0,815,576, GraphicsUnit.Pixel);
+                using (var shade = new SolidBrush(Color.FromArgb(67,221,195,148)))
+                    g.FillRectangle(shade,Box(0,140,600,488));
+                using (var red = new SolidBrush(Ink("721C19"))) g.FillRectangle(red,Box(0,0,600,140));
+                using (var mountain = asm.GetManifestResourceStream("Mountain.png"))
+                if (mountain != null)
+                using (var image = Image.FromStream(mountain))
+                    g.DrawImage(image,Box(0,0,600,140),0,35,1024,239,GraphicsUnit.Pixel);
+                using (var dark = new System.Drawing.Drawing2D.LinearGradientBrush(Box(0,0,600,140),
+                    Color.FromArgb(235,19,10,9),Color.FromArgb(20,25,5,6),0f))
+                    g.FillRectangle(dark,Box(0,0,600,140));
+                using (var strip = new System.Drawing.Drawing2D.LinearGradientBrush(Box(37,0,86,137),
+                    Ink("F7D792"), Ink("C88940"), 90f))
+                    g.FillRectangle(strip,Box(37,0,86,137));
+                using (var logo = asm.GetManifestResourceStream("Title.png"))
+                if (logo != null)
+                using (var image = Image.FromStream(logo))
+                    g.DrawImage(image,Box(41,10,78,116));
+                else
+                using (var brush = new SolidBrush(Ink("381B12")))
+                using (var font = new Font("SimSun", 28, FontStyle.Bold))
+                using (var format = new StringFormat { Alignment=StringAlignment.Center, LineAlignment=StringAlignment.Center })
+                    g.DrawString("村\n正",font,brush,Box(37,0,86,137),format);
+                using (var gold = new SolidBrush(Ink("BD9151")))
+                {
+                    g.FillRectangle(gold,Box(0,137,600,3));
+                    g.FillRectangle(gold,Box(135,28,1,82));
+                    g.FillRectangle(gold,Box(55,399,490,1));
+                }
+            }
+            BackgroundImage = canvas;
+            BackgroundImageLayout = ImageLayout.None;
+            Disposed += (s,e) => canvas.Dispose();
+        }
+
+        private Label Caption(string text,Rectangle bounds,string color,float size,bool bold)
+        {
+            var label = new Label { Text=text, Bounds=bounds, BackColor=Color.Transparent,
+                ForeColor=Ink(color), TextAlign=ContentAlignment.MiddleLeft,
+                Font=new Font("Microsoft YaHei UI",size,bold?FontStyle.Bold:FontStyle.Regular) };
+            Controls.Add(label);
+            return label;
+        }
+
+        private Button ActionButton(string text,Rectangle bounds,string fill,string color,string hover)
+        {
+            var button = new Button { Text=text,Bounds=bounds,BackColor=Ink(fill),ForeColor=Ink(color),
+                Font=new Font("Microsoft YaHei UI",10,FontStyle.Bold),FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand };
+            button.FlatAppearance.BorderColor=Ink("AB844F");
+            button.FlatAppearance.MouseOverBackColor=Ink(hover);
+            button.FlatAppearance.MouseDownBackColor=Ink("B28955");
+            button.EnabledChanged += (s,e) => button.BackColor=Ink(button.Enabled?fill:"E3D9C6");
+            Controls.Add(button);
+            return button;
+        }
+
         private void InitUi()
         {
-            using (var g = CreateGraphics())
-                _scale = g.DpiX / 96f;
-
-            Text = "装甲恶鬼村正 - 底部横排文字栏补丁工具 v1.2.1";
+            using (var g = CreateGraphics()) _scale = g.DpiX / 96f;
+            string version = typeof(MainForm).Assembly.GetName().Version.ToString(3);
+            Text = "装甲恶鬼村正 · 横排补丁工具 v" + version;
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
             AutoScaleMode = AutoScaleMode.None;
+            DoubleBuffered = true;
             Font = new Font("Microsoft YaHei UI", 9.5f);
-            BackColor = Color.FromArgb(248, 249, 250);
-            ClientSize = new Size(S(520), S(567));
+            ForeColor = Ink("392C23");
+            ClientSize = new Size(S(600), S(628));
+            PaintSkin();
+            using (var icon = typeof(MainForm).Assembly.GetManifestResourceStream("Chacha.ico"))
+            if (icon != null) Icon = new Icon(icon, S(32), S(32));
 
-            var lblTitle = new Label {
-                Text = "装甲恶鬼村正 · 底部横排文字栏补丁",
-                Font = new Font("Microsoft YaHei UI", 13f, FontStyle.Bold),
-                ForeColor = Color.FromArgb(30, 41, 59),
-                AutoSize = false,
-                TextAlign = ContentAlignment.MiddleCenter,
-                Bounds = new Rectangle(S(16), S(12), S(488), S(32))
-            };
+            Caption("装甲恶鬼村正   /   本篇 · 邪念篇",Box(158,24,392,24),"F1CC89",9,true);
+            var title=Caption("底部横排文字栏",Box(155,47,396,48),"FFF3D8",22,true);
+            title.Font = new Font("SimSun",23,FontStyle.Bold);
+            Caption("补丁工具     VER. " + version,Box(159,94,330,20),"EACB99",8.5f,false);
 
-            var lblDir = new Label {
-                Text = "游戏根目录（本篇 / 邪念篇）",
-                Font = new Font("Microsoft YaHei UI", 9f),
-                ForeColor = Color.FromArgb(71, 85, 105),
-                AutoSize = false,
-                Bounds = new Rectangle(S(24), S(50), S(472), S(20))
-            };
-
-            _txtGameDir = new TextBox {
-                Bounds = new Rectangle(S(24), S(73), S(388), S(26)),
-                Font = new Font("Microsoft YaHei UI", 9f)
-            };
-            _txtGameDir.TextChanged += (s, e) => RefreshStatus();
-
-            var btnBrowse = new Button {
-                Text = "浏览...",
-                Bounds = new Rectangle(S(418), S(72), S(78), S(28)),
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Color.FromArgb(226, 232, 240),
-                Cursor = Cursors.Hand
-            };
-            btnBrowse.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
-            btnBrowse.Click += (s, e) => BrowseFolder();
-
-            var panelStatus = new Panel {
-                BackColor = Color.White,
-                BorderStyle = BorderStyle.FixedSingle,
-                Bounds = new Rectangle(S(24), S(146), S(472), S(62))
-            };
-
-            _lblStatus = new Label {
-                Font = new Font("Microsoft YaHei UI", 9.5f, FontStyle.Bold),
-                AutoSize = false,
-                TextAlign = ContentAlignment.MiddleLeft,
-                Bounds = new Rectangle(S(12), S(7), S(448), S(24))
-            };
-
-            _lblSaves = new Label {
-                Font = new Font("Microsoft YaHei UI", 8.5f),
-                ForeColor = Color.FromArgb(100, 116, 139),
-                AutoSize = false,
-                TextAlign = ContentAlignment.MiddleLeft,
-                Bounds = new Rectangle(S(12), S(33), S(448), S(22))
-            };
-            panelStatus.Controls.Add(_lblStatus);
-            panelStatus.Controls.Add(_lblSaves);
-
-            _chkSaves = new CheckBox {
-                Text = "同时转换已有存档（让旧存档立即生效，自动备份原存档）",
-                Checked = true,
-                AutoSize = false,
-                Font = new Font("Microsoft YaHei UI", 9f),
-                ForeColor = Color.FromArgb(51, 65, 85),
-                Bounds = new Rectangle(S(26), S(216), S(468), S(24))
-            };
-
-            _chkScaling = new CheckBox {
-                Text = "启用 16:9 窗口缩放（可拖动边框、最大化，默认关闭）",
-                Checked = false,
-                Font = new Font("Microsoft YaHei UI", 9f),
-                Bounds = new Rectangle(S(26), S(242), S(468), S(24))
-            };
-            var scalingHint = new Label {
-                Text = "勾选后自动升级已识别的旧插件。部分场景仍可能闪烁。\n如需停用，请退出游戏，取消勾选缩放后重新应用横排。\n还原竖排也会停用本插件。其他来源的 ddraw.dll 将保留。",
-                Font = new Font("Microsoft YaHei UI", 8.5f),
-                ForeColor = Color.FromArgb(133, 77, 14),
-                Bounds = new Rectangle(S(44), S(268), S(452), S(50))
-            };
-
-            _btnApply = new Button {
-                Text = "应用 / 切换为 底部横排文字栏（含左侧角色表情）",
-                BackColor = Color.FromArgb(37, 99, 235),
-                ForeColor = Color.White,
-                FlatStyle = FlatStyle.Flat,
-                Font = new Font("Microsoft YaHei UI", 9.5f, FontStyle.Bold),
-                Cursor = Cursors.Hand,
-                Bounds = new Rectangle(S(24), S(324), S(472), S(40))
-            };
-            _btnApply.FlatAppearance.BorderSize = 0;
-            _btnApply.Click += (s, e) => RunPatch(true);
-
-            _btnRestore = new Button {
-                Text = "还原为 原版竖排文字栏",
-                BackColor = Color.FromArgb(229, 231, 235),
-                ForeColor = Color.FromArgb(31, 41, 55),
-                FlatStyle = FlatStyle.Flat,
-                Font = new Font("Microsoft YaHei UI", 9.5f),
-                Cursor = Cursors.Hand,
-                Bounds = new Rectangle(S(24), S(370), S(230), S(36))
-            };
-            _btnRestore.FlatAppearance.BorderColor = Color.FromArgb(209, 213, 219);
-            _btnRestore.Click += (s, e) => RunPatch(false);
-
-            _btnLaunch = new Button {
-                Text = "启动游戏",
-                BackColor = Color.FromArgb(22, 163, 74),
-                ForeColor = Color.White,
-                FlatStyle = FlatStyle.Flat,
-                Font = new Font("Microsoft YaHei UI", 9.5f, FontStyle.Bold),
-                Cursor = Cursors.Hand,
-                Bounds = new Rectangle(S(266), S(370), S(230), S(36))
-            };
-            _btnLaunch.FlatAppearance.BorderSize = 0;
-            _btnLaunch.Click += (s, e) => LaunchGame();
-
-            _txtLog = new TextBox {
-                Multiline = true,
-                ReadOnly = true,
-                ScrollBars = ScrollBars.Vertical,
-                BackColor = Color.FromArgb(241, 245, 249),
-                ForeColor = Color.FromArgb(51, 65, 85),
-                Font = new Font("Consolas", 8.5f),
-                Bounds = new Rectangle(S(24), S(416), S(472), S(132))
-            };
-
+            Caption("游戏目录",Box(54,156,85,27),"64211C",10,true);
+            _txtGameDir = new TextBox { Bounds=Box(139,158,324,26), Font=Font,
+                BorderStyle=BorderStyle.FixedSingle, BackColor=Ink("FFFCF4"), ForeColor=ForeColor };
+            Controls.Add(_txtGameDir);
+            ActionButton("浏览…",Box(473,154,73,31),"382822","FFEAC4","624333").Click += (s,e) => BrowseFolder();
+            Caption("游戏版本",Box(54,197,85,27),"64211C",10,true);
             _edition.DropDownStyle = ComboBoxStyle.DropDownList;
             _edition.Items.AddRange(new object[] { "自动检测", "本篇", "邪念篇（FD）" });
-            _edition.Bounds = new Rectangle(S(24), S(110), S(138), S(28));
-            _edition.SelectedIndex = 0;
-            _edition.SelectedIndexChanged += (s, e) => RefreshStatus();
-            _detected.Bounds = new Rectangle(S(170), S(109), S(330), S(30));
-            _detected.TextAlign = ContentAlignment.MiddleLeft;
+            _edition.Bounds=Box(139,198,132,27);
+            _edition.SelectedIndex=0;
             Controls.Add(_edition);
+            _detected.Bounds=Box(281,192,266,38);
+            _detected.Font=new Font("Microsoft YaHei UI",9f);
+            _detected.TextAlign=ContentAlignment.MiddleLeft;
+            _detected.BackColor=Color.Transparent;
             Controls.Add(_detected);
-            Controls.Add(lblTitle);
-            Controls.Add(lblDir);
-            Controls.Add(_txtGameDir);
-            Controls.Add(btnBrowse);
-            Controls.Add(panelStatus);
-            Controls.Add(_chkSaves);
-            Controls.Add(_chkScaling);
-            Controls.Add(scalingHint);
-            Controls.Add(_btnApply);
-            Controls.Add(_btnRestore);
-            Controls.Add(_btnLaunch);
-            Controls.Add(_txtLog);
-        }
 
+            var panel = new Panel { Bounds=Box(54,238,492,62), BackColor=Ink("EEE1C7") };
+            panel.Controls.Add(new Panel { Dock=DockStyle.Left, Width=S(4), BackColor=Ink("962F20") });
+            _lblStatus=new Label { Bounds=Box(16,6,471,26),TextAlign=ContentAlignment.MiddleLeft,
+                Font=new Font("Microsoft YaHei UI",9.5f,FontStyle.Bold),ForeColor=Ink("6B2D20") };
+            _lblSaves=new Label { Bounds=Box(16,32,471,23),TextAlign=ContentAlignment.MiddleLeft,
+                Font=new Font("Microsoft YaHei UI",9f),ForeColor=Ink("65513C") };
+            panel.Controls.AddRange(new Control[]{_lblStatus,_lblSaves});
+            Controls.Add(panel);
+            _chkSaves=new CheckBox { Bounds=Box(56,310,490,27),BackColor=Color.Transparent,Checked=true,
+                Text="同时转换已有存档，自动备份原存档" };
+            _chkScaling=new CheckBox { Bounds=Box(56,339,490,27),BackColor=Color.Transparent,
+                Text="启用 16:9 窗口缩放（仅本篇，支持拖动边框和最大化）" };
+            Controls.AddRange(new Control[]{_chkSaves,_chkScaling});
+            Caption("勾选后应用可升级旧插件。若画面闪烁，取消勾选后重新应用即可停用。",
+                Box(74,366,474,24),"78543A",8.5f,false);
+            _btnApply=ActionButton("应用横排  ·  左侧角色表情",Box(54,414,492,46),"8F201C","FFF1CF","AE3023");
+            _btnApply.Font=new Font("Microsoft YaHei UI",12f,FontStyle.Bold);
+            _btnApply.Click += (s,e) => RunPatch(true);
+            _btnRestore=ActionButton("还原原版竖排",Box(54,470,240,38),"F4E6CC","583B27","EBD6AF");
+            _btnRestore.Click += (s,e) => RunPatch(false);
+            _btnLaunch=ActionButton("启动游戏",Box(306,470,240,38),"352522","F5DCA6","594035");
+            _btnLaunch.Click += (s,e) => LaunchGame();
+            Caption("操作记录",Box(54,518,492,24),"694C34",9,true);
+            _txtLog = new TextBox { Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,
+                BorderStyle=BorderStyle.None, BackColor=Ink("302622"),ForeColor=Ink("F2DEB7"),
+                Font=new Font("Microsoft YaHei UI",9f), Bounds=Box(54,546,492,62),
+                Text=" 等待操作。请先保存进度并退出游戏。" };
+            Controls.Add(_txtLog);
+            _txtGameDir.TextChanged += (s,e) => RefreshStatus();
+            _edition.SelectedIndexChanged += (s,e) => RefreshStatus();
+        }
         private void AutoDetectGameDir()
         {
             string exeDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
@@ -1477,7 +1460,7 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
         {
             string message;
             var target = Game.Resolve(dir, (Edition)_edition.SelectedIndex, out message);
-            _detected.Text = target == Edition.Auto ? message : "目标版本：" + message;
+            _detected.Text = target == Edition.Auto ? message : "已选择  ·  " + message;
             return target;
         }
         private void BrowseFolder()
@@ -1509,8 +1492,8 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
             if (!_chkScaling.Enabled) _chkScaling.Checked = false;
             if (target == Edition.Auto)
             {
-                _lblStatus.Text = "确定游戏版本后即可应用或还原补丁。";
-                _lblSaves.Text = "";
+                _lblStatus.ForeColor = Ink("6B2D20"); _lblStatus.Text = "确定游戏版本后即可应用或还原补丁。";
+                _lblSaves.Text = "请选择包含游戏程序和资源包的根目录。";
                 return;
             }
             else
@@ -1526,17 +1509,17 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
                 else if (curHash != "" && curHash == hHash)
                 {
                     _lblStatus.Text = "当前状态：已安装 底部横排文字栏补丁（含左侧表情）";
-                    _lblStatus.ForeColor = Color.FromArgb(22, 128, 60);
+                    _lblStatus.ForeColor = Ink("3C602E");
                 }
                 else if (vHash == "" || curHash == vHash)
                 {
                     _lblStatus.Text = "当前状态：原版竖排文字栏";
-                    _lblStatus.ForeColor = Color.FromArgb(30, 64, 175);
+                    _lblStatus.ForeColor = Ink("67412B");
                 }
                 else
                 {
                     _lblStatus.Text = "当前状态：已检测到游戏目录（可点击应用补丁）";
-                    _lblStatus.ForeColor = Color.FromArgb(30, 64, 175);
+                    _lblStatus.ForeColor = Ink("67412B");
                 }
             }
 

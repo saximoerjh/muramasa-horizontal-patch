@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag name (e.g. v1.2.1)'
+        description: 'Release tag name (e.g. v1.2.2)'
         required: true
-        default: 'v1.2.1'
+        default: 'v1.2.2'
 
 permissions:
   contents: write
@@ -31,7 +31,9 @@ jobs:
 
       - name: Verify embedded scaling DLL and upgrade paths
         shell: powershell
-        run: .\tests\Scaling.ps1
+        run: |
+          .\tests\Scaling.ps1
+          .\tests\Skin.ps1
 
       - name: Set up x86 assembler and linker
         uses: msys2/setup-msys2@v2
@@ -70,13 +72,12 @@ jobs:
           $notes = @"
           ## 《装甲恶鬼村正》底部横排文字栏补丁 $tag
 
-          ### 本篇窗口缩放稳定性更新
-          - 窗口重绘时使用缓存画面，渲染繁忙时延后补画黑边，减少拖动和调整大小时的阻塞。
-          - 停止或重新播放音频时主动通知音频线程。连续等待约 5 秒仍未退出时，本次操作返回失败，避免直接复用仍在工作的线程。
-          - 兼容旧版及本地预览版插件。关闭游戏，勾选「启用 16:9 窗口缩放」并重新应用横排即可升级。只升级插件时可取消存档转换。
-          - 缩放默认关闭，仅支持已验证的本篇汉化版。邪念篇横排功能保持不变。
+          ### 新版界面
+          - 默认使用赤色富士山和纸纹背景，程序图标换为足利茶茶丸「变装·笑脸」（B03）。
+          - 本篇与邪念篇共用一个 EXE，无需额外下载皮肤。游戏版本、存档状态和操作记录集中显示。
+          - 已使用 v1.2.1 横排补丁的玩家只需替换工具，无需为更新外观重新打补丁。
 
-          下载 **MuramasaHorizontalPatch.exe**，选择包含 nss.npa 和 cg.npa 的目录。本篇还需要 cg2.npa。确认版本后点击蓝色应用按钮。
+          下载 **MuramasaHorizontalPatch.exe**，选择包含 nss.npa 和 cg.npa 的目录。本篇还需要 cg2.npa。确认版本后点击朱红色的「应用横排 · 左侧角色表情」。
 
           [完整窗口截图、安装与还原说明](https://github.com/saximoerjh/muramasa-horizontal-patch/blob/$tag/补丁使用说明.md)
 
