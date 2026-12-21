@@ -46,7 +46,7 @@
 - **资源包**　请保留 `backup_vertical` 和 `patch_horizontal`。还原会恢复备份的 `nss.npa` 和原有的 `cg2.npa`。邪念篇原来没有 `cg2.npa` 时会移除补丁生成的包，并清理补丁写入的两张宽版贴图。若自行修改过 `cg2\sys\adv`，请先另行备份。
 - **停用本篇缩放**　退出游戏，取消缩放勾选后重新应用横排，或直接还原竖排。只改勾选状态不会生效。其他来源的 `ddraw.dll` 会保留。
 
-[查看补丁使用说明与更新日志](补丁使用说明.md)
+[一页使用说明](补丁使用说明.md) · [更新日志](https://github.com/saximoerjh/muramasa-horizontal-patch/releases)
 
 ## 本篇窗口缩放与兼容性
 
