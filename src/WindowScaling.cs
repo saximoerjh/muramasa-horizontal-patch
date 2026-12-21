@@ -11,11 +11,13 @@ namespace MuramasaHorizontalPatch
         const string Legacy = "48DB54CBEC70659403E6C32704AD3F8BE0BE16C03EA686D0C30A3D1E0823A97A";
         // Pre-cache build with a message-only D3D focus window. Still presents partial buffers as full frames.
         const string LegacyMessageWindow = "884F88CEEACA32A6EF0C9F173E418B685FC6F45A45D230ECC6C5C78BA6349328";
-        const string Fixed = "287DA281749F79AAECD83BD1D6473E2878688AF619ED5E293DF6CB8F0B306DF8";
+        const string Cached = "287DA281749F79AAECD83BD1D6473E2878688AF619ED5E293DF6CB8F0B306DF8";
+        const string Preview = "E3009069889B56B6036E37C820316E694E87A86F1DEB535A70CE1F56D653730E";
+        const string Fixed = "4CA75F03BA1580073743C9CB6DD7DF677D0497BE4F875B2113B99D34E83C15A2";
 
         internal static bool IsLegacy(string hash)
         {
-            return hash == Legacy || hash == LegacyMessageWindow;
+            return hash == Legacy || hash == LegacyMessageWindow || hash == Cached || hash == Preview;
         }
 
         internal static bool NeedsUpgrade(string dir)
@@ -90,7 +92,7 @@ namespace MuramasaHorizontalPatch
                         else File.Replace(temp, dll, backup);
                     }
                     finally { if (File.Exists(temp)) File.Delete(temp); }
-                    message = old == null ? "已安装 16:9 窗口缩放。" : "已升级到局部刷新版缩放插件，旧版已备份至 backup_vertical。请重新启动游戏。";
+                    message = old == null ? "已安装 16:9 窗口缩放。" : "已升级到新版缩放插件，旧版已备份至 backup_vertical。请重新启动游戏。";
                     return 0;
                 }
             }

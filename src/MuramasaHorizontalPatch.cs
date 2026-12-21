@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -11,7 +11,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyVersion("1.2.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.2.1.0")]
 
 namespace MuramasaHorizontalPatch
 {
@@ -1042,7 +1042,7 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
             foreach (var gameFolder in Directory.GetDirectories(nitroRoot))
             {
                 string gName = Path.GetFileName(gameFolder);
-                if (!gName.Contains("村正") || gName.Contains("邪念")) continue;
+                if (!gName.Contains("村正") || gName.Contains("邪念") || gName.Contains("_RouteMap")) continue;
                 ScanSaveRoot(gameFolder, slots);
             }
             return slots;
@@ -1300,7 +1300,7 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
             using (var g = CreateGraphics())
                 _scale = g.DpiX / 96f;
 
-            Text = "装甲恶鬼村正 - 底部横排文字栏补丁工具 v1.2.0";
+            Text = "装甲恶鬼村正 - 底部横排文字栏补丁工具 v1.2.1";
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -1520,7 +1520,7 @@ CreateTexture($ナット名,$FwPri,228,576,$画像);Move($ナット名,0,@0,228,
                 string vHash = FileHash(Path.Combine(dir, "backup_vertical", "nss.npa"));
                 if (target == Edition.Main && WindowScaling.NeedsUpgrade(dir))
                 {
-                    _lblStatus.Text = "检测到可能闪黑的旧插件。勾选缩放后应用可升级，不勾选则停用。";
+                    _lblStatus.Text = "检测到旧版缩放插件。勾选缩放后应用可升级，不勾选则停用。";
                     _lblStatus.ForeColor = Color.FromArgb(160, 75, 10);
                 }
                 else if (curHash != "" && curHash == hHash)

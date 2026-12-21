@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag name (e.g. v1.2.0)'
+        description: 'Release tag name (e.g. v1.2.1)'
         required: true
-        default: 'v1.2.0'
+        default: 'v1.2.1'
 
 permissions:
   contents: write
@@ -43,7 +43,10 @@ jobs:
         shell: pwsh
         env:
           MINGW_BIN: '${{ steps.mingw.outputs.msys2-location }}\mingw64\bin'
-        run: python tests/DirtyFrame.py
+        run: |
+          python tests/DirtyFrame.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/AudioWait.py
 
       - name: Generate SHA256 checksum and release notes
         shell: pwsh
@@ -67,10 +70,11 @@ jobs:
           $notes = @"
           ## 《装甲恶鬼村正》底部横排文字栏补丁 $tag
 
-          ### 本篇与邪念篇共用一个工具
-          - 新增邪念篇（FD）支持。选择游戏根目录后，核对「目标版本」，也可以手动选择本篇或邪念篇。
-          - 分开检测两部游戏的存档。应用和还原前请退出游戏，升级时请保留 backup_vertical。
-          - 16:9 窗口缩放仅支持本篇，默认关闭。
+          ### 本篇窗口缩放稳定性更新
+          - 窗口重绘时使用缓存画面，渲染繁忙时延后补画黑边，减少拖动和调整大小时的阻塞。
+          - 停止或重新播放音频时主动通知音频线程。连续等待约 5 秒仍未退出时，本次操作返回失败，避免直接复用仍在工作的线程。
+          - 兼容旧版及本地预览版插件。关闭游戏，勾选「启用 16:9 窗口缩放」并重新应用横排即可升级。只升级插件时可取消存档转换。
+          - 缩放默认关闭，仅支持已验证的本篇汉化版。邪念篇横排功能保持不变。
 
           下载 **MuramasaHorizontalPatch.exe**，选择包含 nss.npa 和 cg.npa 的目录。本篇还需要 cg2.npa。确认版本后点击蓝色应用按钮。
 

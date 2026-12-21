@@ -41,7 +41,16 @@ IMPORT_DEFS = {
             "DisableThreadLibraryCalls@4",
             "InitializeCriticalSection@4",
             "EnterCriticalSection@4",
+            "TryEnterCriticalSection@4",
             "LeaveCriticalSection@4",
+            "SetEvent@4",
+            "WaitForSingleObject@8",
+            "GetCurrentThreadId@0",
+            "GetTickCount@0",
+            "CreateFileA@28",
+            "SetFilePointer@16",
+            "WriteFile@20",
+            "CloseHandle@4",
             "GetSystemDirectoryA@8",
             "LoadLibraryA@4",
             "GetProcAddress@8",
@@ -134,6 +143,10 @@ _str_static_cls:
     .asciz "STATIC"
 _str_dummy_title:
     .asciz "MuramasaD3DDummy"
+_str_diag_log:
+    .asciz "ddraw_diag.log"
+_str_hex_digits:
+    .asciz "0123456789ABCDEF"
 
 .align 4
 _g_ddraw_names:
@@ -181,6 +194,8 @@ _g_hooksInstalled:
 # D3D9 hardware scaler state
 _g_hDummyWnd:
     .space 4
+_g_d3dOwnerTid:
+    .space 4
 _g_pD3D:
     .space 4
 _g_pD3DDev:
@@ -190,6 +205,12 @@ _g_pSysSurf:
 _g_pGpuSurf:
     .space 4
 _g_pBackBuf:
+    .space 4
+_g_pendingBorders:
+    .space 4
+_g_uiSkipCount:
+    .space 4
+_g_diagLogCount:
     .space 4
 
 .section .text,"xr"
@@ -410,6 +431,45 @@ _InstallMuramasaHooks:
     mov DWORD PTR ds:[0x0047BB22], 0
     mov WORD PTR ds:[0x0047BB30], 0x5AEB    # jmp short 0x0047BB8C (return 0 without releasing mutex)
 .Lskip_deadlock_fix:
+
+    # Fix 7: Prevent DirectSound streaming audio stop deadlock in 0x0047665E & 0x00475EE4
+    # Original code clears [esi+0x108]=0 and calls WaitForSingleObject([esi+0x15c], INFINITE)
+    # BEFORE calling IDirectSoundBuffer::Stop() or SetEvent([esi+0x16c]), causing the audio
+    # worker thread (0x00477125) to block forever in WaitForMultipleObjects(..., INFINITE)
+    # while the caller holds the global audio/engine mutex.
+    cmp DWORD PTR ds:[0x0047665E], 0x015C868B
+    jne .Lskip_audio_fix1
+    cmp WORD PTR ds:[0x00476662], 0x0000
+    jne .Lskip_audio_fix1
+    cmp WORD PTR ds:[0x00476664], 0xFF6A
+    jne .Lskip_audio_fix1
+    cmp DWORD PTR ds:[0x00476666], 0x6C15FF50
+    jne .Lskip_audio_fix1
+    cmp DWORD PTR ds:[0x00476669], 0x004F916C
+    jne .Lskip_audio_fix1
+    push 10
+    lea eax, [_Hook_StopAudioWait]
+    push eax
+    push 0x0047665E
+    call _WriteJump@12
+.Lskip_audio_fix1:
+
+    cmp DWORD PTR ds:[0x00475EE4], 0x015C868B
+    jne .Lskip_audio_fix2
+    cmp WORD PTR ds:[0x00475EE8], 0x0000
+    jne .Lskip_audio_fix2
+    cmp WORD PTR ds:[0x00475EEA], 0xFF6A
+    jne .Lskip_audio_fix2
+    cmp DWORD PTR ds:[0x00475EEC], 0x6C15FF50
+    jne .Lskip_audio_fix2
+    cmp DWORD PTR ds:[0x00475EEF], 0x004F916C
+    jne .Lskip_audio_fix2
+    push 10
+    lea eax, [_Hook_RestartAudioWait]
+    push eax
+    push 0x00475EE4
+    call _WriteJump@12
+.Lskip_audio_fix2:
 
     # Restore original .text protection
     lea eax, [ebp - 8]
@@ -863,6 +923,100 @@ _UpdateVideoWindowForHwnd@4:
     ret 4
 
 # ============================================================================
+# SafeWaitAudioThread (stdcall: void* audioObj)
+# Signals the audio stop event [esi+0x16c] before/while waiting for [esi+0x15c]
+# so the DirectSound streaming worker thread cannot hang in WaitForMultipleObjects.
+# ============================================================================
+_SafeWaitAudioThread@4:
+    push ebp
+    mov ebp, esp
+    push ebx
+    push esi
+    push edi
+
+    mov esi, DWORD PTR [ebp + 8]
+    test esi, esi
+    je .Lswat_absent
+    mov ebx, DWORD PTR [esi + 0x15C]        # hThread
+    test ebx, ebx
+    je .Lswat_absent
+    cmp ebx, -1
+    je .Lswat_absent
+
+    xor edi, edi                            # retry count
+.Lswat_loop:
+    mov eax, DWORD PTR [esi + 0x16C]        # hStopEvent (3rd DirectSound notify event)
+    test eax, eax
+    je .Lswat_wait
+    cmp eax, -1
+    je .Lswat_wait
+    push eax
+    call _SetEvent@4
+
+.Lswat_wait:
+    push 200                                # 200 ms timeout per attempt
+    push ebx
+    call _WaitForSingleObject@8
+    cmp eax, 0x00000102                     # WAIT_TIMEOUT
+    je .Lswat_timeout
+    test eax, eax
+    jz .Lswat_done
+    push eax
+    push 6                                  # EV=6: wait failed
+    call _LogDiag@8
+    jmp .Lswat_failed
+.Lswat_timeout:
+
+    inc edi
+    cmp edi, 1
+    jne .Lswat_chk_max
+    push ebx
+    push 4                                  # EV=4: audio thread wait timeout, retrying SetEvent
+    call _LogDiag@8
+
+.Lswat_chk_max:
+    cmp edi, 25                             # up to 5 seconds total
+    jl .Lswat_loop
+    push ebx
+    push 5                                  # EV=5: audio thread still alive after 5s cap
+    call _LogDiag@8
+
+.Lswat_failed:
+    mov eax, 1                              # abort without reusing a live worker
+    jmp .Lswat_done
+.Lswat_absent:
+    xor eax, eax                            # no active worker
+.Lswat_done:
+    pop edi
+    pop esi
+    pop ebx
+    pop ebp
+    ret 4
+
+_Hook_StopAudioWait:
+    push esi
+    call _SafeWaitAudioThread@4
+    test eax, eax
+    jz .Lstop_ready
+    mov eax, 0x00476682                     # original stop failure epilogue
+    jmp eax
+.Lstop_ready:
+    mov eax, 0x0047666D
+    jmp eax
+
+_Hook_RestartAudioWait:
+    push esi
+    call _SafeWaitAudioThread@4
+    test eax, eax
+    jz .Lrestart_ready
+    xor eax, eax                            # do not close handle or spawn another worker
+    pop edi
+    ret
+.Lrestart_ready:
+    mov eax, 0x00475EF3
+    jmp eax
+
+# ============================================================================
 # Hook_MovieSetWindowed (jumped from 0x004696AD when g_isFullscreen == 0)
 # esi holds hWnd (g_hWndMain); returns by jumping to 0x004696F4
 # ============================================================================
@@ -871,6 +1025,111 @@ _Hook_MovieSetWindowed:
     call _UpdateVideoWindowForHwnd@4
     mov eax, 0x004696F4
     jmp eax
+
+# ============================================================================
+# _FormatHex8 (internal: eax = value, edi = out ptr; advances edi by 8)
+# ============================================================================
+_FormatHex8:
+    mov ecx, 8
+1:
+    rol eax, 4
+    mov edx, eax
+    and edx, 0xF
+    mov dl, BYTE PTR [_str_hex_digits + edx]
+    mov BYTE PTR [edi], dl
+    inc edi
+    dec ecx
+    jne 1b
+    ret
+
+# ============================================================================
+# _LogDiag (stdcall: DWORD eventCode, DWORD extraVal)
+# Appends a single diagnostic line to ddraw_diag.log on contention/error only.
+# ============================================================================
+_LogDiag@8:
+    push ebp
+    mov ebp, esp
+    sub esp, 64                     # [ebp-60..-13]: 48-byte line, [ebp-4]: dwWritten
+    push ebx
+    push esi
+    push edi
+
+    cmp DWORD PTR [_g_diagLogCount], 64
+    jge .Lld_exit
+    inc DWORD PTR [_g_diagLogCount]
+
+    lea edi, [ebp - 60]
+    mov BYTE PTR [edi], 0x54        # 'T'
+    mov BYTE PTR [edi + 1], 0x3D    # '='
+    add edi, 2
+    call _GetTickCount@0
+    call _FormatHex8
+
+    mov BYTE PTR [edi], 0x20        # ' '
+    mov BYTE PTR [edi + 1], 0x54    # 'T'
+    mov BYTE PTR [edi + 2], 0x49    # 'I'
+    mov BYTE PTR [edi + 3], 0x44    # 'D'
+    mov BYTE PTR [edi + 4], 0x3D    # '='
+    add edi, 5
+    call _GetCurrentThreadId@0
+    call _FormatHex8
+
+    mov BYTE PTR [edi], 0x20        # ' '
+    mov BYTE PTR [edi + 1], 0x45    # 'E'
+    mov BYTE PTR [edi + 2], 0x56    # 'V'
+    mov BYTE PTR [edi + 3], 0x3D    # '='
+    add edi, 4
+    mov eax, DWORD PTR [ebp + 8]
+    call _FormatHex8
+
+    mov BYTE PTR [edi], 0x20        # ' '
+    mov BYTE PTR [edi + 1], 0x56    # 'V'
+    mov BYTE PTR [edi + 2], 0x3D    # '='
+    add edi, 3
+    mov eax, DWORD PTR [ebp + 12]
+    call _FormatHex8
+
+    mov BYTE PTR [edi], 0x0D        # CR
+    mov BYTE PTR [edi + 1], 0x0A    # LF
+
+    push 0                          # hTemplateFile
+    push 0x80                       # FILE_ATTRIBUTE_NORMAL
+    push 4                          # OPEN_ALWAYS
+    push 0                          # lpSecurityAttributes
+    push 3                          # FILE_SHARE_READ | FILE_SHARE_WRITE
+    push 0x40000000                 # GENERIC_WRITE
+    lea eax, [_str_diag_log]
+    push eax
+    call _CreateFileA@28
+    cmp eax, -1
+    je .Lld_exit
+    mov esi, eax
+
+    push 2                          # FILE_END
+    push 0
+    push 0
+    push esi
+    call _SetFilePointer@16
+
+    push 0
+    lea eax, [ebp - 4]
+    push eax
+    push 48
+    lea eax, [ebp - 60]
+    push eax
+    push esi
+    call _WriteFile@20
+
+    push esi
+    call _CloseHandle@4
+
+.Lld_exit:
+    pop edi
+    pop esi
+    pop ebx
+    mov esp, ebp
+    pop ebp
+    ret 8
 
 # ============================================================================
 # ReleaseD3D9Presenter (cdecl, caller holds _g_csPresent)
@@ -919,9 +1178,15 @@ _ReleaseD3D9Presenter:
     mov eax, DWORD PTR [_g_hDummyWnd]
     test eax, eax
     je 6f
-    push eax
+    # Only destroy the dummy HWND on the thread that created it
+    call _GetCurrentThreadId@0
+    cmp eax, DWORD PTR [_g_d3dOwnerTid]
+    jne 55f
+    push DWORD PTR [_g_hDummyWnd]
     call _DestroyWindow@4
+55:
     mov DWORD PTR [_g_hDummyWnd], 0
+    mov DWORD PTR [_g_d3dOwnerTid], 0
 6:
     ret
 
@@ -965,6 +1230,8 @@ _InitD3D9Presenter:
     test eax, eax
     je .Lid3d_fail
     mov DWORD PTR [_g_hDummyWnd], eax
+    call _GetCurrentThreadId@0
+    mov DWORD PTR [_g_d3dOwnerTid], eax
 
     # Zero D3DPRESENT_PARAMETERS (14 dwords = 56 bytes)
     lea edi, [ebp - 56]
@@ -1153,16 +1420,40 @@ _PresentScaledFrame@8:
     je .Lpsf_exit
     mov DWORD PTR [ebp - 60], ecx
 
+    # UI thread repaints (paintBorders != 0) must never block on the render lock.
+    cmp DWORD PTR [ebp + 12], 0
+    je .Lpsf_enter_render
+
+    lea eax, [_g_csPresent]
+    push eax
+    call _TryEnterCriticalSection@4
+    test eax, eax
+    jne .Lcached
+
+    mov DWORD PTR [_g_pendingBorders], 1
+    inc DWORD PTR [_g_uiSkipCount]
+    mov eax, DWORD PTR [_g_uiSkipCount]
+    cmp eax, 1
+    je .Lpsf_log_skip
+    cmp eax, 8
+    je .Lpsf_log_skip
+    cmp eax, 32
+    je .Lpsf_log_skip
+    cmp eax, 64
+    jne .Lpsf_exit
+.Lpsf_log_skip:
+    push eax
+    push 1
+    call _LogDiag@8
+    jmp .Lpsf_exit
+
+.Lpsf_enter_render:
     lea eax, [_g_csPresent]
     push eax
     call _EnterCriticalSection@4
-
-
-    # Repaint/resize must reuse the last composite, even during a partial draw.
-    cmp DWORD PTR [ebp + 12], 0
-    jne .Lcached
     mov esi, DWORD PTR [ebp - 60]
     call _MergeDirty
+
 .Lcached:
     lea eax, [_g_frame]
     mov DWORD PTR [ebp - 60], eax
@@ -1185,12 +1476,20 @@ _PresentScaledFrame@8:
     sub ecx, DWORD PTR [ebp - 28]           # vpH
     jle .Lpsf_leave_cs
 
+    # UI repaints use cached GDI blit only; keep D3D9 strictly render-thread owned.
+    cmp DWORD PTR [ebp + 12], 0
+    jne .Lpsf_gdi_fallback
+
     # Try D3D9 hardware bilinear scaling
     cmp DWORD PTR [_g_pD3DDev], 0
     jne .Lpsf_have_d3d
     call _InitD3D9Presenter
     test eax, eax
-    je .Lpsf_gdi_fallback
+    jne .Lpsf_have_d3d
+    push 0
+    push 2
+    call _LogDiag@8
+    jmp .Lpsf_gdi_fallback
 
 .Lpsf_have_d3d:
     # Lock pSysSurf
@@ -1290,6 +1589,9 @@ _PresentScaledFrame@8:
     jge .Lpsf_borders
 
 .Lpsf_d3d_err:
+    push eax
+    push 3
+    call _LogDiag@8
     call _ReleaseD3D9Presenter
 
 .Lpsf_gdi_fallback:
@@ -1335,8 +1637,12 @@ _PresentScaledFrame@8:
 
 .Lpsf_borders:
     cmp DWORD PTR [ebp + 12], 0
+    jne .Lpsf_chk_bars
+    cmp DWORD PTR [_g_pendingBorders], 0
     je .Lpsf_leave_cs
+    mov DWORD PTR [_g_pendingBorders], 0
 
+.Lpsf_chk_bars:
     # Check if letterbox or pillarbox bars exist
     mov eax, DWORD PTR [ebp - 32]           # vp.left
     or eax, DWORD PTR [ebp - 28]            # | vp.top
